@@ -1,0 +1,239 @@
+package finance
+
+import (
+	"fmt"
+	"math"
+	"sort"
+	"strings"
+	"time"
+
+	"gorm.io/gorm"
+
+	"rh-digital/internal/models"
+)
+
+// GetSummary consolida saldos, despesas, rendas e compras futuras para o mês.
+func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
+	if month == "" {
+		month = time.Now().Format("2006-01")
+	}
+
+	var incomes []models.Income
+	if err := db.Where("mes_referencia = ?", month).Order("dia_recebimento asc").Find(&incomes).Error; err != nil {
+		return nil, err
+	}
+
+	var expenses []models.Expense
+	if err := db.Where("mes_referencia = ?", month).Order("data_vencimento asc").Find(&expenses).Error; err != nil {
+		return nil, err
+	}
+
+	var purchases []models.FuturePurchase
+	if err := db.Order("created_at desc").Find(&purchases).Error; err != nil {
+		return nil, err
+	}
+
+	// 1. Cálculo de Saldos
+	var saldoLivreReal, saldoVAReal, saldoVRReal int64
+	var saldoLivrePrevisto, saldoVAPrevisto, saldoVRPrevisto int64
+	var totalDespesasLivre, totalRendasLivre int64
+
+	for _, inc := range incomes {
+		isLivre := inc.CategoriaCarteira == "Salario" || inc.CategoriaCarteira == "Extra"
+		if isLivre {
+			totalRendasLivre += inc.ValorCentavos
+			saldoLivrePrevisto += inc.ValorCentavos
+			if inc.Recebido {
+				saldoLivreReal += inc.ValorCentavos
+			}
+		} else if inc.CategoriaCarteira == "VA" {
+			saldoVAPrevisto += inc.ValorCentavos
+			if inc.Recebido {
+				saldoVAReal += inc.ValorCentavos
+			}
+		} else if inc.CategoriaCarteira == "VR" {
+			saldoVRPrevisto += inc.ValorCentavos
+			if inc.Recebido {
+				saldoVRReal += inc.ValorCentavos
+			}
+		}
+	}
+
+	gastosCatMap := make(map[string]*CategoriaGasto)
+	var totalDespesasMes int64
+	var contasPendentes []models.Expense
+
+	for _, exp := range expenses {
+		total := exp.ValorTotalCentavos
+		totalDespesasMes += total
+
+		cg, ok := gastosCatMap[exp.Categoria]
+		if !ok {
+			cg = &CategoriaGasto{
+				Categoria: exp.Categoria,
+				Carteiras: make(map[string]int64),
+			}
+			gastosCatMap[exp.Categoria] = cg
+		}
+		cg.Total += total
+		cg.Carteiras[exp.MetodoCarteira] += total
+
+		if exp.MetodoCarteira == "Livre" {
+			totalDespesasLivre += total
+			saldoLivrePrevisto -= total
+			if exp.Quitada {
+				saldoLivreReal -= total
+			}
+		} else if exp.MetodoCarteira == "VA" {
+			saldoVAPrevisto -= total
+			if exp.Quitada {
+				saldoVAReal -= total
+			}
+		} else if exp.MetodoCarteira == "VR" {
+			saldoVRPrevisto -= total
+			if exp.Quitada {
+				saldoVRReal -= total
+			}
+		}
+
+		if !exp.Quitada {
+			contasPendentes = append(contasPendentes, exp)
+		}
+	}
+
+	sobraMensalLivre := totalRendasLivre - totalDespesasLivre
+
+	// 2. Gastos por Categoria com percentual
+	var listaGastos []CategoriaGasto
+	for _, cg := range gastosCatMap {
+		if totalDespesasMes > 0 {
+			cg.Percentual = math.Round((float64(cg.Total)/float64(totalDespesasMes))*1000) / 10
+		}
+		listaGastos = append(listaGastos, *cg)
+	}
+	sort.Slice(listaGastos, func(i, j int) bool {
+		return listaGastos[i].Total > listaGastos[j].Total
+	})
+
+	// 3. Rendas com progresso
+	var rendasProgresso []RendaProgresso
+	for _, inc := range incomes {
+		var perc float64
+		var recebido int64
+		if inc.Recebido {
+			recebido = inc.ValorCentavos
+			perc = 100.0
+		}
+		rendasProgresso = append(rendasProgresso, RendaProgresso{
+			ID:                inc.ID,
+			Descricao:         inc.Descricao,
+			CategoriaCarteira: inc.CategoriaCarteira,
+			Tipo:              inc.Tipo,
+			DiaRecebimento:    inc.DiaRecebimento,
+			Previsto:          inc.ValorCentavos,
+			Recebido:          recebido,
+			Percentual:        perc,
+			RecebidoBool:      inc.Recebido,
+		})
+	}
+
+	// 4. Transações unificadas
+	var transacoes []TransacaoItem
+	for _, inc := range incomes {
+		dt := fmt.Sprintf("%s-%02d", month, inc.DiaRecebimento)
+		transacoes = append(transacoes, TransacaoItem{
+			ID:              inc.ID,
+			Tipo:            "renda",
+			Descricao:       inc.Descricao,
+			ValorCentavos:   inc.ValorCentavos,
+			Carteira:        inc.CategoriaCarteira,
+			Data:            dt,
+			StatusConcluido: inc.Recebido,
+		})
+	}
+	for _, exp := range expenses {
+		transacoes = append(transacoes, TransacaoItem{
+			ID:              exp.ID,
+			Tipo:            "despesa",
+			Descricao:       exp.Descricao,
+			ValorCentavos:   exp.ValorTotalCentavos,
+			Carteira:        exp.MetodoCarteira,
+			Data:            exp.DataVencimento,
+			StatusConcluido: exp.Quitada,
+		})
+	}
+	sort.Slice(transacoes, func(i, j int) bool {
+		return transacoes[i].Data < transacoes[j].Data
+	})
+
+	// 5. Viabilidade de Compras Futuras
+	var comprasViab []CompraFuturaViabilidade
+	var totalReservado int64
+	for _, p := range purchases {
+		totalReservado += p.ValorJaReservadoCentavos
+		faltante := p.CustoTotalEstimadoCentavos - p.ValorJaReservadoCentavos
+		if faltante < 0 {
+			faltante = 0
+		}
+
+		meses, semPrazo := calcularMesesRestantes(month, p.PrazoDesejado)
+		poupanca := int64(0)
+		if faltante > 0 && meses > 0 {
+			poupanca = int64(math.Ceil(float64(faltante) / float64(meses)))
+		}
+
+		cabe := poupanca <= sobraMensalLivre
+		percRes := float64(0)
+		if p.CustoTotalEstimadoCentavos > 0 {
+			percRes = math.Round((float64(p.ValorJaReservadoCentavos)/float64(p.CustoTotalEstimadoCentavos))*1000) / 10
+			if percRes > 100 {
+				percRes = 100
+			}
+		}
+
+		comprasViab = append(comprasViab, CompraFuturaViabilidade{
+			FuturePurchase:           p,
+			Faltante:                 faltante,
+			MesesRestantes:           meses,
+			SemPrazo:                 semPrazo,
+			PoupancaMensalNecessaria: poupanca,
+			CabeNoBolso:              cabe,
+			PercentualReservado:      percRes,
+		})
+	}
+
+	return &SummaryResponse{
+		MesReferencia:       month,
+		SaldoLivre:          saldoLivreReal,
+		SaldoVA:             saldoVAReal,
+		SaldoVR:             saldoVRReal,
+		SaldoProjetadoLivre: saldoLivrePrevisto,
+		SobraMensalLivre:    sobraMensalLivre,
+		GastosPorCategoria:  listaGastos,
+		Rendas:              rendasProgresso,
+		Transacoes:          transacoes,
+		ContasPendentes:     contasPendentes,
+		ComprasFuturas:      comprasViab,
+		TotalReservado:      totalReservado,
+	}, nil
+}
+
+func calcularMesesRestantes(mesAtual, prazo string) (int, bool) {
+	if strings.TrimSpace(prazo) == "" {
+		return 1, true
+	}
+	tAtual, err1 := time.Parse("2006-01", mesAtual)
+	tPrazo, err2 := time.Parse("2006-01", prazo)
+	if err1 != nil || err2 != nil {
+		return 1, true
+	}
+
+	diffAnos := tPrazo.Year() - tAtual.Year()
+	diffMeses := int(tPrazo.Month()) - int(tAtual.Month())
+	totalMeses := diffAnos*12 + diffMeses
+
+	if totalMeses <= 0 {
+		return 1, false
+	}
+	return totalMeses, false
+}

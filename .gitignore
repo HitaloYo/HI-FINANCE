@@ -1,0 +1,42 @@
+# Dependências e Builds do Frontend
+node_modules/
+.nuxt/
+.output/
+dist/
+.nitro/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Banco de dados SQLite local
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+rh_digital.db
+
+# Binários e executáveis Go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+backend/server
+backend/seed
+
+# Arquivos de Upload locais (preserva pasta via .gitkeep)
+backend/uploads/avatars/*
+!backend/uploads/avatars/.gitkeep
+
+# Ambientes e Segredos
+.env
+.env.*
+!.env.example
+
+# IDEs e Sistema Operacional
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

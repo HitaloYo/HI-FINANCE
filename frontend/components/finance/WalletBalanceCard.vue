@@ -1,0 +1,108 @@
+<template>
+  <div class="bg-surface rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-bento flex flex-col justify-between">
+    <div>
+      <!-- Topo: Seletor de Carteiras em Pílula -->
+      <div class="flex items-center justify-between gap-3 mb-5">
+        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">
+          Saldos & Carteiras
+        </span>
+
+        <div class="flex items-center p-1 bg-color1/70 border border-slate-200/50 rounded-full gap-1">
+          <button
+            v-for="w in ['Livre', 'VA', 'VR'] as const"
+            :key="w"
+            @click="financeStore.setWallet(w)"
+            class="px-3 py-1 rounded-full text-xs font-bold transition"
+            :class="financeStore.selectedWallet === w ? 'bg-color2 text-color4 shadow-sm' : 'text-slate-500 hover:text-color4'"
+          >
+            {{ w }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Saldo da Carteira Ativa -->
+      <div class="space-y-1 mb-6">
+        <p class="text-xs font-semibold text-slate-500">
+          Saldo Disponível ({{ financeStore.selectedWallet }})
+        </p>
+        <h2 class="text-3xl sm:text-4xl font-extrabold text-color4 tracking-tight">
+          {{ formatBRL(saldoAtivoCarteira) }}
+        </h2>
+      </div>
+
+      <!-- Métricas Complementares em Mini-Cards Bento -->
+      <div class="grid grid-cols-2 gap-3 mb-6">
+        <div class="p-3.5 rounded-2xl bg-color1/50 border border-slate-200/50">
+          <span class="text-[11px] font-bold text-slate-400 block mb-1">Saldo Projetado</span>
+          <span class="text-sm sm:text-base font-extrabold text-color4">
+            {{ formatBRL(saldoProjetadoCarteira) }}
+          </span>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-color5/60 border border-cyan-200/60">
+          <span class="text-[11px] font-bold text-cyan-900 block mb-1">Sobra Mensal Livre</span>
+          <span class="text-sm sm:text-base font-extrabold text-color4">
+            {{ formatBRL(financeStore.summary?.sobraMensalLivre || 0) }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Botões de Ação em Pílula -->
+    <div class="flex items-center gap-2 pt-4 border-t border-slate-100">
+      <button
+        @click="$emit('novaRenda')"
+        class="flex-1 py-2.5 px-4 rounded-full bg-color2 hover:bg-amber-400 text-color4 font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95"
+      >
+        <Plus class="w-4 h-4" />
+        <span>Nova Renda</span>
+      </button>
+
+      <button
+        @click="$emit('novaDespesa')"
+        class="flex-1 py-2.5 px-4 rounded-full bg-color4 hover:bg-opacity-90 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95"
+      >
+        <Minus class="w-4 h-4 text-color2" />
+        <span>Nova Despesa</span>
+      </button>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import { Plus, Minus } from 'lucide-vue-next'
+import { useFinanceStore } from '~/stores/finance'
+import { formatBRL } from '~/composables/useFormat'
+
+defineEmits<{
+  (e: 'novaRenda'): void
+  (e: 'novaDespesa'): void
+}>()
+
+const financeStore = useFinanceStore()
+
+const saldoAtivoCarteira = computed(() => {
+  if (!financeStore.summary) return 0
+  switch (financeStore.selectedWallet) {
+    case 'VA':
+      return financeStore.summary.saldoVA
+    case 'VR':
+      return financeStore.summary.saldoVR
+    default:
+      return financeStore.summary.saldoLivre
+  }
+})
+
+const saldoProjetadoCarteira = computed(() => {
+  if (!financeStore.summary) return 0
+  switch (financeStore.selectedWallet) {
+    case 'VA':
+      return financeStore.summary.saldoVA // VA não tem saldo projetado complexo além de itens fixos
+    case 'VR':
+      return financeStore.summary.saldoVR
+    default:
+      return financeStore.summary.saldoProjetadoLivre
+  }
+})
+</script>
