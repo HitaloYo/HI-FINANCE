@@ -194,6 +194,7 @@ async function handleSubmit() {
     valorUnitarioCentavos: unitCentavos,
     metodoCarteira: form.metodoCarteira,
     dataVencimento: form.dataVencimento,
+    mesReferencia: form.dataVencimento ? form.dataVencimento.substring(0, 7) : financeStore.currentMonth,
     quitada: form.quitada,
     recorrenteMensal: form.recorrenteMensal
   }

@@ -40,8 +40,17 @@
         </button>
 
         <button
+          @click="isCardsModalOpen = true"
+          class="ml-1 px-3.5 py-1.5 rounded-full bg-color1 hover:bg-slate-200 text-color4 text-xs font-bold transition flex items-center gap-1.5 active:scale-95"
+          title="Gerenciar cartões de crédito e faturas"
+        >
+          <CreditCard class="w-3.5 h-3.5 text-color4" />
+          <span class="hidden sm:inline">Cartões</span>
+        </button>
+
+        <button
           @click="sincronizarMesAtual"
-          class="ml-2 px-3.5 py-1.5 rounded-full bg-color5 hover:bg-sky-200 text-color4 text-xs font-bold transition flex items-center gap-1 active:scale-95"
+          class="ml-1 px-3.5 py-1.5 rounded-full bg-color5 hover:bg-sky-200 text-color4 text-xs font-bold transition flex items-center gap-1 active:scale-95"
           title="Forçar sincronização de receitas e despesas recorrentes"
         >
           <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': financeStore.loading }" />
@@ -62,6 +71,8 @@
       <FuturePurchasesCard
         class="col-span-12 lg:col-span-5"
         @novaCompra="abrirNovaCompra"
+        @abrirReservaEmergencia="isEmergencyModalOpen = true"
+        @abrirAporte="abrirAporteRapido"
         @editarCompra="abrirEditarCompra"
       />
 
@@ -102,12 +113,30 @@
       @close="isPurchaseModalOpen = false"
       @saved="onFinanceDataChanged"
     />
+
+    <EmergencyFundModal
+      :is-open="isEmergencyModalOpen"
+      @close="isEmergencyModalOpen = false"
+      @saved="onFinanceDataChanged"
+    />
+
+    <QuickDepositModal
+      :is-open="isDepositModalOpen"
+      :meta="metaParaAporte"
+      @close="isDepositModalOpen = false"
+      @saved="onFinanceDataChanged"
+    />
+
+    <CreditCardsModal
+      :is-open="isCardsModalOpen"
+      @close="isCardsModalOpen = false"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { Calendar, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-vue-next'
+import { Calendar, ChevronLeft, ChevronRight, RefreshCw, CreditCard } from 'lucide-vue-next'
 import { useFinanceStore, type FuturePurchase, type Income, type Expense } from '~/stores/finance'
 import { formatMonthBR } from '~/composables/useFormat'
 import { useToast } from '~/composables/useToast'
@@ -119,6 +148,9 @@ import ExpensesListCard from '~/components/finance/ExpensesListCard.vue'
 import IncomeModal from '~/components/finance/IncomeModal.vue'
 import ExpenseModal from '~/components/finance/ExpenseModal.vue'
 import FuturePurchaseModal from '~/components/finance/FuturePurchaseModal.vue'
+import EmergencyFundModal from '~/components/finance/EmergencyFundModal.vue'
+import QuickDepositModal from '~/components/finance/QuickDepositModal.vue'
+import CreditCardsModal from '~/components/finance/CreditCardsModal.vue'
 
 const financeStore = useFinanceStore()
 const toast = useToast()
@@ -131,6 +163,16 @@ const expenseToEdit = ref<Expense | null>(null)
 
 const isPurchaseModalOpen = ref(false)
 const purchaseToEdit = ref<FuturePurchase | null>(null)
+
+const isEmergencyModalOpen = ref(false)
+const isDepositModalOpen = ref(false)
+const isCardsModalOpen = ref(false)
+const metaParaAporte = ref<FuturePurchase | null>(null)
+
+function abrirAporteRapido(item: FuturePurchase) {
+  metaParaAporte.value = item
+  isDepositModalOpen.value = true
+}
 
 function onMonthInputChange(e: Event) {
   const target = e.target as HTMLInputElement

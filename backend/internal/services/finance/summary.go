@@ -220,10 +220,13 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 		SaldoVT:             saldoVTReal,
 		SaldoProjetadoLivre: saldoLivrePrevisto,
 		SobraMensalLivre:    sobraMensalLivre,
+		TotalDespesasMes:    totalDespesasMes,
+		TotalDespesasLivre:  totalDespesasLivre,
 		GastosPorCategoria:  listaGastos,
 		Rendas:              rendasProgresso,
 		Transacoes:          transacoes,
 		ContasPendentes:     contasPendentes,
+		Despesas:            expenses,
 		ComprasFuturas:      comprasViab,
 		TotalReservado:      totalReservado,
 	}, nil

@@ -49,10 +49,13 @@ type SummaryResponse struct {
 	SaldoVT             int64                     `json:"saldoVT"`
 	SaldoProjetadoLivre int64                     `json:"saldoProjetadoLivre"`
 	SobraMensalLivre    int64                     `json:"sobraMensalLivre"`
+	TotalDespesasMes    int64                     `json:"totalDespesasMes"`
+	TotalDespesasLivre  int64                     `json:"totalDespesasLivre"`
 	GastosPorCategoria  []CategoriaGasto          `json:"gastosPorCategoria"`
 	Rendas              []RendaProgresso          `json:"rendas"`
 	Transacoes          []TransacaoItem           `json:"transacoes"`
 	ContasPendentes     []models.Expense          `json:"contasPendentes"`
+	Despesas            []models.Expense          `json:"despesas"`
 	ComprasFuturas      []CompraFuturaViabilidade `json:"comprasFuturas"`
 	TotalReservado      int64                     `json:"totalReservado"`
 }

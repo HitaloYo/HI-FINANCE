@@ -42,6 +42,40 @@ export interface FuturePurchase {
   percentualReservado?: number
 }
 
+export interface GoalDeposit {
+  id: number
+  futurePurchaseId: number
+  mesReferencia: string
+  metaSugeridaCentavos: number
+  valorAportadoCentavos: number
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface CreditCard {
+  id: number
+  nome: string
+  bandeira?: string
+  ultimosDigitos?: string
+  limiteCentavos: number
+  diaFechamento: number
+  diaVencimento: number
+  corHex?: string
+  invoices?: CreditCardInvoice[]
+}
+
+export interface CreditCardInvoice {
+  id: number
+  cardId: number
+  mesReferencia: string
+  valorCentavos: number
+  dataFechamento: string
+  dataVencimento: string
+  paga: boolean
+  observacao?: string
+  expenseId?: number
+}
+
 export interface SummaryData {
   mesReferencia: string
   saldoLivre: number
@@ -50,6 +84,8 @@ export interface SummaryData {
   saldoVT: number
   saldoProjetadoLivre: number
   sobraMensalLivre: number
+  totalDespesasMes?: number
+  totalDespesasLivre?: number
   gastosPorCategoria: {
     categoria: string
     total: number
@@ -77,6 +113,7 @@ export interface SummaryData {
     statusConcluido: boolean
   }[]
   contasPendentes: Expense[]
+  despesas?: Expense[]
   comprasFuturas: FuturePurchase[]
   totalReservado: number
 }
@@ -85,15 +122,23 @@ export const useFinanceStore = defineStore('finance', {
   state: () => {
     const hoje = new Date()
     const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`
+    const savedPrivacy = typeof window !== 'undefined' ? localStorage.getItem('rh_finance_hide_sensitive') === 'true' : false
     return {
       currentMonth: mesAtual,
       selectedWallet: 'Livre' as 'Livre' | 'VA' | 'VR' | 'VT',
       summary: null as SummaryData | null,
-      loading: false
+      loading: false,
+      hideSensitiveValues: savedPrivacy
     }
   },
 
   actions: {
+    togglePrivacy() {
+      this.hideSensitiveValues = !this.hideSensitiveValues
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('rh_finance_hide_sensitive', String(this.hideSensitiveValues))
+      }
+    },
     async setMonth(mes: string) {
       this.currentMonth = mes
       await this.syncAndFetch()
@@ -190,6 +235,46 @@ export const useFinanceStore = defineStore('finance', {
     async deleteFuturePurchase(id: number) {
       const api = useApi()
       await api.del(`/api/finance/future-purchases/${id}`)
+      await this.fetchSummaryOnly()
+    },
+
+    async fetchGoalDeposits(purchaseId: number): Promise<GoalDeposit[]> {
+      const api = useApi()
+      return await api.get<GoalDeposit[]>(`/api/finance/future-purchases/${purchaseId}/deposits`)
+    },
+
+    async saveGoalDeposit(purchaseId: number, data: { mesReferencia: string; metaSugeridaCentavos: number; valorAportadoCentavos: number }) {
+      const api = useApi()
+      const res = await api.post<{ deposit: GoalDeposit; valorJaReservadoCentavos: number }>(`/api/finance/future-purchases/${purchaseId}/deposits`, data)
+      await this.fetchSummaryOnly()
+      return res
+    },
+
+    async fetchCards(m?: string): Promise<CreditCard[]> {
+      return await useApi().get<CreditCard[]>(`/api/finance/cards?month=${m || this.currentMonth}`)
+    },
+    async createCard(data: Partial<CreditCard>): Promise<CreditCard> {
+      return await useApi().post<CreditCard>('/api/finance/cards', data)
+    },
+    async updateCard(id: number, data: Partial<CreditCard>): Promise<CreditCard> {
+      return await useApi().put<CreditCard>(`/api/finance/cards/${id}`, data)
+    },
+    async deleteCard(id: number): Promise<void> {
+      await useApi().del(`/api/finance/cards/${id}`)
+      await this.fetchSummaryOnly()
+    },
+    async saveInvoice(cardId: number, data: any): Promise<CreditCardInvoice> {
+      const res = await useApi().post<CreditCardInvoice>(`/api/finance/cards/${cardId}/invoices`, data)
+      await this.fetchSummaryOnly()
+      return res
+    },
+    async toggleInvoicePaid(id: number): Promise<CreditCardInvoice> {
+      const res = await useApi().patch<CreditCardInvoice>(`/api/finance/invoices/${id}/toggle-paid`)
+      await this.fetchSummaryOnly()
+      return res
+    },
+    async deleteInvoice(id: number): Promise<void> {
+      await useApi().del(`/api/finance/invoices/${id}`)
       await this.fetchSummaryOnly()
     }
   }

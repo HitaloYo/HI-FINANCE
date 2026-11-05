@@ -40,6 +40,9 @@ func InitDB(dbPath string) *gorm.DB {
 		&models.Income{},
 		&models.Expense{},
 		&models.FuturePurchase{},
+		&models.GoalDeposit{},
+		&models.CreditCard{},
+		&models.CreditCardInvoice{},
 		&models.Task{},
 	)
 	if err != nil {

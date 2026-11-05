@@ -55,7 +55,8 @@
                   <Edit3 class="w-3.5 h-3.5" />
                 </button>
                 <button
-                  @click="excluirRenda(inc.id)"
+                  type="button"
+                  @click.stop="solicitarExclusao(inc)"
                   class="p-1 text-slate-400 hover:text-color3 transition"
                   title="Excluir renda"
                 >
@@ -85,10 +86,40 @@
         </div>
       </div>
     </div>
+
+    <!-- Modal In-App de Confirmação de Exclusão -->
+    <Teleport to="body">
+      <div v-if="rendaParaExcluir" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="fixed inset-0 bg-color4/30 backdrop-blur-sm" @click="rendaParaExcluir = null" />
+        <div class="relative bg-surface rounded-3xl shadow-2xl border border-slate-200/80 w-full max-w-sm p-6 z-10 animate-in fade-in zoom-in-95 duration-200">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-10 h-10 rounded-2xl bg-red-100 text-color3 flex items-center justify-center">
+              <Trash2 class="w-5 h-5 text-color3" />
+            </div>
+            <div>
+              <h4 class="text-sm font-extrabold text-color4">Excluir Renda</h4>
+              <p class="text-xs text-slate-500">Esta ação não pode ser desfeita.</p>
+            </div>
+          </div>
+          <p class="text-xs text-slate-600 mb-4">
+            Deseja realmente excluir a renda <strong>{{ rendaParaExcluir.descricao }}</strong>?
+          </p>
+          <div class="flex items-center justify-end gap-2">
+            <button type="button" @click="rendaParaExcluir = null" class="px-4 py-2 rounded-full text-xs font-semibold text-slate-500 hover:bg-color1 transition">
+              Cancelar
+            </button>
+            <button type="button" @click="executarExclusaoRenda" :disabled="excluindo" class="px-4 py-2 bg-color3 hover:bg-red-700 text-white rounded-full text-xs font-bold shadow-sm transition active:scale-95 disabled:opacity-50">
+              {{ excluindo ? 'Excluindo...' : 'Sim, Excluir' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
 import { Plus, Check, Edit3, Trash2 } from 'lucide-vue-next'
 import { useFinanceStore } from '~/stores/finance'
 import { formatBRL } from '~/composables/useFormat'
@@ -102,14 +133,24 @@ defineEmits<{
 const financeStore = useFinanceStore()
 const toast = useToast()
 
-async function excluirRenda(id: number) {
-  if (confirm('Deseja excluir esta renda?')) {
-    try {
-      await financeStore.deleteIncome(id)
-      toast.success('Renda removida com sucesso!')
-    } catch (err: any) {
-      toast.error(err.message || 'Erro ao excluir renda')
-    }
+const rendaParaExcluir = ref<any | null>(null)
+const excluindo = ref(false)
+
+function solicitarExclusao(item: any) {
+  rendaParaExcluir.value = item
+}
+
+async function executarExclusaoRenda() {
+  if (!rendaParaExcluir.value) return
+  excluindo.value = true
+  try {
+    await financeStore.deleteIncome(rendaParaExcluir.value.id)
+    toast.success('Renda removida com sucesso!')
+    rendaParaExcluir.value = null
+  } catch (err: any) {
+    toast.error(err.message || 'Erro ao excluir renda')
+  } finally {
+    excluindo.value = false
   }
 }
 </script>

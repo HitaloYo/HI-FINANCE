@@ -162,6 +162,7 @@ async function handleSubmit() {
     tipo: form.tipo,
     categoriaCarteira: form.categoriaCarteira,
     diaRecebimento: form.diaRecebimento,
+    mesReferencia: props.incomeToEdit?.mesReferencia || financeStore.currentMonth,
     recebido: form.recebido
   }
 

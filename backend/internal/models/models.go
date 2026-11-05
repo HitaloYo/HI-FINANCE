@@ -102,14 +102,57 @@ type Expense struct {
 
 // FuturePurchase representa uma meta ou compra planejada.
 type FuturePurchase struct {
-	ID                         uint      `gorm:"primaryKey" json:"id"`
-	ItemDesejado               string    `gorm:"size:255;not null" json:"itemDesejado"`
-	CustoTotalEstimadoCentavos int64     `gorm:"not null" json:"custoTotalEstimadoCentavos"`
-	ValorJaReservadoCentavos   int64     `gorm:"default:0;not null" json:"valorJaReservadoCentavos"`
-	PrazoDesejado              string    `gorm:"size:7" json:"prazoDesejado"` // YYYY-MM
-	Prioridade                 string    `gorm:"size:20;not null" json:"prioridade"` // Alta | Media | Baixa
-	CreatedAt                  time.Time `json:"createdAt"`
-	UpdatedAt                  time.Time `json:"updatedAt"`
+	ID                         uint          `gorm:"primaryKey" json:"id"`
+	ItemDesejado               string        `gorm:"size:255;not null" json:"itemDesejado"`
+	CustoTotalEstimadoCentavos int64         `gorm:"not null" json:"custoTotalEstimadoCentavos"`
+	ValorJaReservadoCentavos   int64         `gorm:"default:0;not null" json:"valorJaReservadoCentavos"`
+	PrazoDesejado              string        `gorm:"size:7" json:"prazoDesejado"` // YYYY-MM
+	Prioridade                 string        `gorm:"size:20;not null" json:"prioridade"` // Alta | Media | Baixa
+	CreatedAt                  time.Time     `json:"createdAt"`
+	UpdatedAt                  time.Time     `json:"updatedAt"`
+	Deposits                   []GoalDeposit `gorm:"foreignKey:FuturePurchaseID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE" json:"deposits,omitempty"`
+}
+
+// GoalDeposit armazena o registro mensal de aportes e recalculo para uma meta/reserva.
+type GoalDeposit struct {
+	ID                    uint      `gorm:"primaryKey" json:"id"`
+	FuturePurchaseID      uint      `gorm:"not null;index" json:"futurePurchaseId"`
+	MesReferencia         string    `gorm:"size:7;not null;index" json:"mesReferencia"` // YYYY-MM
+	MetaSugeridaCentavos  int64     `gorm:"default:0;not null" json:"metaSugeridaCentavos"`
+	ValorAportadoCentavos int64     `gorm:"default:0;not null" json:"valorAportadoCentavos"`
+	CreatedAt             time.Time `json:"createdAt"`
+	UpdatedAt             time.Time `json:"updatedAt"`
+}
+
+// CreditCard representa um cartão de crédito cadastrado pelo usuário.
+type CreditCard struct {
+	ID             uint                `gorm:"primaryKey" json:"id"`
+	Nome           string              `gorm:"size:100;not null" json:"nome"`
+	Bandeira       string              `gorm:"size:50" json:"bandeira"`
+	UltimosDigitos string              `gorm:"size:4" json:"ultimosDigitos"`
+	LimiteCentavos int64               `gorm:"default:0;not null" json:"limiteCentavos"`
+	DiaFechamento  int                 `gorm:"not null" json:"diaFechamento"` // 1-31
+	DiaVencimento  int                 `gorm:"not null" json:"diaVencimento"` // 1-31
+	CorHex         string              `gorm:"size:20;default:'#030d4f'" json:"corHex"`
+	CreatedAt      time.Time           `json:"createdAt"`
+	UpdatedAt      time.Time           `json:"updatedAt"`
+	Invoices       []CreditCardInvoice `gorm:"foreignKey:CardID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE" json:"invoices,omitempty"`
+}
+
+// CreditCardInvoice representa a fatura de um cartão em um mês de referência.
+type CreditCardInvoice struct {
+	ID             uint        `gorm:"primaryKey" json:"id"`
+	CardID         uint        `gorm:"not null;index" json:"cardId"`
+	Card           *CreditCard `gorm:"foreignKey:CardID" json:"card,omitempty"`
+	MesReferencia  string      `gorm:"size:7;not null;index" json:"mesReferencia"` // YYYY-MM
+	ValorCentavos  int64       `gorm:"not null" json:"valorCentavos"`
+	DataFechamento string      `gorm:"size:10;not null" json:"dataFechamento"` // YYYY-MM-DD
+	DataVencimento string      `gorm:"size:10;not null" json:"dataVencimento"` // YYYY-MM-DD
+	Paga           bool        `gorm:"default:false" json:"paga"`
+	Observacao     string      `gorm:"size:255" json:"observacao"`
+	ExpenseID      *uint       `gorm:"index" json:"expenseId"`
+	CreatedAt      time.Time   `json:"createdAt"`
+	UpdatedAt      time.Time   `json:"updatedAt"`
 }
 
 // Task representa uma tarefa simples na lista de afazeres.

@@ -85,6 +85,7 @@ func main() {
 	// Rotas do Módulo Financeiro
 	fin := api.Group("/finance")
 	fin.Get("/summary", financeHandler.GetSummary)
+	fin.Get("/export/pdf", financeHandler.ExportFinancePDF)
 	fin.Post("/sync-month", financeHandler.SyncMonth)
 
 	// Rendas
@@ -101,11 +102,22 @@ func main() {
 	fin.Delete("/expenses/:id", financeHandler.DeleteExpense)
 	fin.Patch("/expenses/:id/toggle-paid", financeHandler.ToggleExpensePaid)
 
-	// Compras Futuras
+	// Compras Futuras e Aportes
 	fin.Get("/future-purchases", financeHandler.ListFuturePurchases)
 	fin.Post("/future-purchases", financeHandler.CreateFuturePurchase)
 	fin.Put("/future-purchases/:id", financeHandler.UpdateFuturePurchase)
 	fin.Delete("/future-purchases/:id", financeHandler.DeleteFuturePurchase)
+	fin.Get("/future-purchases/:id/deposits", financeHandler.ListGoalDeposits)
+	fin.Post("/future-purchases/:id/deposits", financeHandler.SaveGoalDeposit)
+
+	// Cartões e Faturas
+	fin.Get("/cards", financeHandler.ListCards)
+	fin.Post("/cards", financeHandler.CreateCard)
+	fin.Put("/cards/:id", financeHandler.UpdateCard)
+	fin.Delete("/cards/:id", financeHandler.DeleteCard)
+	fin.Post("/cards/:id/invoices", financeHandler.SaveInvoice)
+	fin.Patch("/invoices/:id/toggle-paid", financeHandler.ToggleInvoicePaid)
+	fin.Delete("/invoices/:id", financeHandler.DeleteInvoice)
 
 	// Rotas de Tasks
 	tasks := api.Group("/tasks")

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -8,6 +9,8 @@ import (
 	"github.com/gofiber/fiber/v2"
 
 	"rh-digital/internal/models"
+	"rh-digital/internal/services/exporter"
+	"rh-digital/internal/services/finance"
 )
 
 // ListExpenses retorna as despesas filtradas ou gerais.
@@ -82,7 +85,11 @@ func (h *FinanceHandler) UpdateExpense(c *fiber.Ctx) error {
 	existing.ValorTotalCentavos = int64(existing.Quantidade) * existing.ValorUnitarioCentavos
 	existing.MetodoCarteira = input.MetodoCarteira
 	existing.DataVencimento = input.DataVencimento
-	existing.MesReferencia = input.MesReferencia
+	if strings.TrimSpace(input.MesReferencia) != "" {
+		existing.MesReferencia = input.MesReferencia
+	} else if len(existing.DataVencimento) >= 7 {
+		existing.MesReferencia = existing.DataVencimento[:7]
+	}
 	existing.Quitada = input.Quitada
 	existing.RecorrenteMensal = input.RecorrenteMensal
 
@@ -99,6 +106,10 @@ func (h *FinanceHandler) DeleteExpense(c *fiber.Ctx) error {
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ID inválido"})
 	}
+
+	// Desvincular de faturas de cartão e despesas derivadas
+	_ = h.db.Model(&models.CreditCardInvoice{}).Where("expense_id = ?", id).Update("expense_id", nil)
+	_ = h.db.Model(&models.Expense{}).Where("origem_id = ?", id).Update("origem_id", nil)
 
 	if err := h.db.Delete(&models.Expense{}, id).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Erro ao excluir despesa"})
@@ -179,4 +190,26 @@ func (h *FinanceHandler) DeleteFuturePurchase(c *fiber.Ctx) error {
 	}
 
 	return c.SendStatus(fiber.StatusNoContent)
+}
+
+// ExportFinancePDF gera e transmite o extrato financeiro mensal formatado em PDF.
+func (h *FinanceHandler) ExportFinancePDF(c *fiber.Ctx) error {
+	mes := c.Query("month")
+	if mes == "" {
+		mes = time.Now().Format("2006-01")
+	}
+
+	summary, err := finance.GetSummary(h.db, mes)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Erro ao compilar resumo para PDF"})
+	}
+
+	pdfBytes, err := exporter.GenerateFinanceSummaryPDF(summary)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Erro ao gerar PDF do extrato"})
+	}
+
+	c.Set("Content-Type", "application/pdf")
+	c.Set("Content-Disposition", fmt.Sprintf("inline; filename=\"extrato-financeiro-%s.pdf\"", mes))
+	return c.Send(pdfBytes)
 }

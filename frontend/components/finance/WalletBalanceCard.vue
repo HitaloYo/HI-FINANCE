@@ -1,11 +1,21 @@
 <template>
   <div class="bg-surface rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-bento flex flex-col justify-between">
     <div>
-      <!-- Topo: Seletor de Carteiras em Pílula -->
+      <!-- Topo: Seletor de Carteiras em Pílula e Botão de Privacidade -->
       <div class="flex items-center justify-between gap-3 mb-5">
-        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">
-          Saldos & Carteiras
-        </span>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">
+            Saldos & Carteiras
+          </span>
+          <button
+            @click="financeStore.togglePrivacy()"
+            class="p-1.5 rounded-full text-slate-400 hover:text-color4 hover:bg-color1/80 transition"
+            :title="financeStore.hideSensitiveValues ? 'Mostrar valores sensíveis' : 'Ocultar valores por privacidade'"
+          >
+            <EyeOff v-if="financeStore.hideSensitiveValues" class="w-4 h-4 text-slate-500" />
+            <Eye v-else class="w-4 h-4 text-slate-400" />
+          </button>
+        </div>
 
         <div class="flex items-center p-1 bg-color1/70 border border-slate-200/50 rounded-full gap-1">
           <button
@@ -26,7 +36,7 @@
           Saldo Disponível ({{ financeStore.selectedWallet }})
         </p>
         <h2 class="text-3xl sm:text-4xl font-extrabold text-color4 tracking-tight">
-          {{ formatBRL(saldoAtivoCarteira) }}
+          {{ financeStore.hideSensitiveValues ? '••••••••' : formatBRL(saldoAtivoCarteira) }}
         </h2>
       </div>
 
@@ -35,14 +45,14 @@
         <div class="p-3.5 rounded-2xl bg-color1/50 border border-slate-200/50">
           <span class="text-[11px] font-bold text-slate-400 block mb-1">Saldo Projetado</span>
           <span class="text-sm sm:text-base font-extrabold text-color4">
-            {{ formatBRL(saldoProjetadoCarteira) }}
+            {{ financeStore.hideSensitiveValues ? '••••••••' : formatBRL(saldoProjetadoCarteira) }}
           </span>
         </div>
 
         <div class="p-3.5 rounded-2xl bg-color5/60 border border-cyan-200/60">
           <span class="text-[11px] font-bold text-cyan-900 block mb-1">Sobra Mensal Livre</span>
           <span class="text-sm sm:text-base font-extrabold text-color4">
-            {{ formatBRL(financeStore.summary?.sobraMensalLivre || 0) }}
+            {{ financeStore.hideSensitiveValues ? '••••••••' : formatBRL(financeStore.summary?.sobraMensalLivre || 0) }}
           </span>
         </div>
       </div>
@@ -71,7 +81,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Plus, Minus } from 'lucide-vue-next'
+import { Plus, Minus, Eye, EyeOff } from 'lucide-vue-next'
 import { useFinanceStore } from '~/stores/finance'
 import { formatBRL } from '~/composables/useFormat'
 

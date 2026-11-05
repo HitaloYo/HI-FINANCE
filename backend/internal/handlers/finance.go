@@ -155,7 +155,9 @@ func (h *FinanceHandler) UpdateIncome(c *fiber.Ctx) error {
 	existing.Tipo = input.Tipo
 	existing.CategoriaCarteira = input.CategoriaCarteira
 	existing.DiaRecebimento = input.DiaRecebimento
-	existing.MesReferencia = input.MesReferencia
+	if strings.TrimSpace(input.MesReferencia) != "" {
+		existing.MesReferencia = input.MesReferencia
+	}
 	existing.Recebido = input.Recebido
 
 	if err := h.db.Save(&existing).Error; err != nil {
