@@ -76,8 +76,8 @@ rh-digital/
 - **Skill:** `ID`, `ResumeID`, `Nome`, `Tipo` (`HardSkill` | `SoftSkill`), `Nivel` (`Basico` | `Intermediario` | `Avancado`).
 
 ### Módulo Financeiro
-- **Income:** `ID`, `Descricao`, `ValorCentavos`, `Tipo` (`Fixa` | `Avulsa`), `CategoriaCarteira` (`Salario` | `VA` | `VR` | `Extra`), `DiaRecebimento` (1-31), `MesReferencia` (`YYYY-MM`), `Recebido` (bool), `OrigemID` (nullable: id da renda fixa que gerou este registro).
-- **Expense:** `ID`, `Descricao`, `Categoria` (`ContaMes` | `CompraItem` | `AssinaturaFixa`), `Quantidade` (default 1), `ValorUnitarioCentavos`, `ValorTotalCentavos` (calculado no backend = Quantidade x ValorUnitario), `MetodoCarteira` (`Livre` | `VA` | `VR`), `DataVencimento` (`YYYY-MM-DD`), `MesReferencia` (`YYYY-MM`), `Quitada` (bool), `RecorrenteMensal` (bool), `OrigemID` (nullable).
+- **Income:** `ID`, `Descricao`, `ValorCentavos`, `Tipo` (`Fixa` | `Avulsa`), `CategoriaCarteira` (`Salario` | `VA` | `VR` | `VT` | `Extra`), `DiaRecebimento` (1-31), `MesReferencia` (`YYYY-MM`), `Recebido` (bool), `OrigemID` (nullable: id da renda fixa que gerou este registro).
+- **Expense:** `ID`, `Descricao`, `Categoria` (`ContaMes` | `CompraItem` | `AssinaturaFixa`), `Quantidade` (default 1), `ValorUnitarioCentavos`, `ValorTotalCentavos` (calculado no backend = Quantidade x ValorUnitario), `MetodoCarteira` (`Livre` | `VA` | `VR` | `VT`), `DataVencimento` (`YYYY-MM-DD`), `MesReferencia` (`YYYY-MM`), `Quitada` (bool), `RecorrenteMensal` (bool), `OrigemID` (nullable).
 - **FuturePurchase:** `ID`, `ItemDesejado`, `CustoTotalEstimadoCentavos`, `ValorJaReservadoCentavos`, `PrazoDesejado` (`YYYY-MM`, opcional), `Prioridade` (`Alta` | `Media` | `Baixa`), `CreatedAt`.
 
 ### Módulo Tasks
@@ -86,8 +86,8 @@ rh-digital/
 ---
 
 ## 6. Regras Financeiras
-1. **Saldo por carteira:** Saldo da carteira no mês M = soma das Rendas da carteira com `Recebido=true` no mês M menos soma das Despesas da carteira com `Quitada=true` no mês M. Carteiras: Livre (rendas Salario e Extra; despesas Livre), VA e VR.
-2. **Saldo ativo geral:** É o saldo Livre. VA e VR são exibidos separadamente e não entram no saldo livre.
+1. **Saldo por carteira:** Saldo da carteira no mês M = soma das Rendas da carteira com `Recebido=true` no mês M menos soma das Despesas da carteira com `Quitada=true` no mês M. Carteiras: Livre (rendas Salario e Extra; despesas Livre), VA, VR e VT.
+2. **Saldo ativo geral:** É o saldo Livre. VA, VR e VT são exibidos separadamente e não entram no saldo livre.
 3. **Saldo projetado:** Mesma conta do saldo, incluindo itens ainda pendentes (previsto para o fim do mês).
 4. **Sobra mensal livre:** Rendas Livres do mês (recebidas e previstas) menos despesas Livres do mês (quitadas e pendentes).
 5. **Viabilidade de compra futura:**

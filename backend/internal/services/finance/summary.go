@@ -34,8 +34,8 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 	}
 
 	// 1. Cálculo de Saldos
-	var saldoLivreReal, saldoVAReal, saldoVRReal int64
-	var saldoLivrePrevisto, saldoVAPrevisto, saldoVRPrevisto int64
+	var saldoLivreReal, saldoVAReal, saldoVRReal, saldoVTReal int64
+	var saldoLivrePrevisto, saldoVAPrevisto, saldoVRPrevisto, saldoVTPrevisto int64
 	var totalDespesasLivre, totalRendasLivre int64
 
 	for _, inc := range incomes {
@@ -55,6 +55,11 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 			saldoVRPrevisto += inc.ValorCentavos
 			if inc.Recebido {
 				saldoVRReal += inc.ValorCentavos
+			}
+		} else if inc.CategoriaCarteira == "VT" {
+			saldoVTPrevisto += inc.ValorCentavos
+			if inc.Recebido {
+				saldoVTReal += inc.ValorCentavos
 			}
 		}
 	}
@@ -93,6 +98,11 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 			saldoVRPrevisto -= total
 			if exp.Quitada {
 				saldoVRReal -= total
+			}
+		} else if exp.MetodoCarteira == "VT" {
+			saldoVTPrevisto -= total
+			if exp.Quitada {
+				saldoVTReal -= total
 			}
 		}
 
@@ -207,6 +217,7 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 		SaldoLivre:          saldoLivreReal,
 		SaldoVA:             saldoVAReal,
 		SaldoVR:             saldoVRReal,
+		SaldoVT:             saldoVTReal,
 		SaldoProjetadoLivre: saldoLivrePrevisto,
 		SobraMensalLivre:    sobraMensalLivre,
 		GastosPorCategoria:  listaGastos,

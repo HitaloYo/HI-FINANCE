@@ -64,6 +64,7 @@
               <option value="Salario">Salário (Livre)</option>
               <option value="VA">Vale Alimentação (VA)</option>
               <option value="VR">Vale Refeição (VR)</option>
+              <option value="VT">Vale Transporte (VT)</option>
               <option value="Extra">Extra (Livre)</option>
             </select>
           </div>

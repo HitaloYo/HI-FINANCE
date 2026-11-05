@@ -46,6 +46,7 @@ type SummaryResponse struct {
 	SaldoLivre          int64                     `json:"saldoLivre"`
 	SaldoVA             int64                     `json:"saldoVA"`
 	SaldoVR             int64                     `json:"saldoVR"`
+	SaldoVT             int64                     `json:"saldoVT"`
 	SaldoProjetadoLivre int64                     `json:"saldoProjetadoLivre"`
 	SobraMensalLivre    int64                     `json:"sobraMensalLivre"`
 	GastosPorCategoria  []CategoriaGasto          `json:"gastosPorCategoria"`

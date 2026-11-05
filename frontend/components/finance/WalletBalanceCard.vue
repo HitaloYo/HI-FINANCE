@@ -9,7 +9,7 @@
 
         <div class="flex items-center p-1 bg-color1/70 border border-slate-200/50 rounded-full gap-1">
           <button
-            v-for="w in ['Livre', 'VA', 'VR'] as const"
+            v-for="w in ['Livre', 'VA', 'VR', 'VT'] as const"
             :key="w"
             @click="financeStore.setWallet(w)"
             class="px-3 py-1 rounded-full text-xs font-bold transition"
@@ -89,6 +89,8 @@ const saldoAtivoCarteira = computed(() => {
       return financeStore.summary.saldoVA
     case 'VR':
       return financeStore.summary.saldoVR
+    case 'VT':
+      return financeStore.summary.saldoVT
     default:
       return financeStore.summary.saldoLivre
   }
@@ -98,9 +100,11 @@ const saldoProjetadoCarteira = computed(() => {
   if (!financeStore.summary) return 0
   switch (financeStore.selectedWallet) {
     case 'VA':
-      return financeStore.summary.saldoVA // VA não tem saldo projetado complexo além de itens fixos
+      return financeStore.summary.saldoVA
     case 'VR':
       return financeStore.summary.saldoVR
+    case 'VT':
+      return financeStore.summary.saldoVT
     default:
       return financeStore.summary.saldoProjetadoLivre
   }

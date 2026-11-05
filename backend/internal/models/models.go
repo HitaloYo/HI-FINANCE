@@ -73,7 +73,7 @@ type Income struct {
 	Descricao         string    `gorm:"size:255;not null" json:"descricao"`
 	ValorCentavos     int64     `gorm:"not null" json:"valorCentavos"`
 	Tipo              string    `gorm:"size:50;not null" json:"tipo"`              // Fixa | Avulsa
-	CategoriaCarteira string    `gorm:"size:50;not null" json:"categoriaCarteira"` // Salario | VA | VR | Extra
+	CategoriaCarteira string    `gorm:"size:50;not null" json:"categoriaCarteira"` // Salario | VA | VR | VT | Extra
 	DiaRecebimento    int       `gorm:"not null" json:"diaRecebimento"`            // 1-31
 	MesReferencia     string    `gorm:"size:7;not null;index" json:"mesReferencia"` // YYYY-MM
 	Recebido          bool      `gorm:"default:false" json:"recebido"`
@@ -90,7 +90,7 @@ type Expense struct {
 	Quantidade           int       `gorm:"default:1;not null" json:"quantidade"`
 	ValorUnitarioCentavos int64     `gorm:"not null" json:"valorUnitarioCentavos"`
 	ValorTotalCentavos   int64     `gorm:"not null" json:"valorTotalCentavos"` // Quantidade x ValorUnitario
-	MetodoCarteira       string    `gorm:"size:50;not null" json:"metodoCarteira"` // Livre | VA | VR
+	MetodoCarteira       string    `gorm:"size:50;not null" json:"metodoCarteira"` // Livre | VA | VR | VT
 	DataVencimento       string    `gorm:"size:10;not null" json:"dataVencimento"` // YYYY-MM-DD
 	MesReferencia        string    `gorm:"size:7;not null;index" json:"mesReferencia"` // YYYY-MM
 	Quitada              bool      `gorm:"default:false" json:"quitada"`

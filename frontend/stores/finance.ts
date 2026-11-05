@@ -5,7 +5,7 @@ export interface Income {
   descricao: string
   valorCentavos: number
   tipo: 'Fixa' | 'Avulsa' | string
-  categoriaCarteira: 'Salario' | 'VA' | 'VR' | 'Extra' | string
+  categoriaCarteira: 'Salario' | 'VA' | 'VR' | 'VT' | 'Extra' | string
   diaRecebimento: number
   mesReferencia: string
   recebido: boolean
@@ -19,7 +19,7 @@ export interface Expense {
   quantidade: number
   valorUnitarioCentavos: number
   valorTotalCentavos: number
-  metodoCarteira: 'Livre' | 'VA' | 'VR' | string
+  metodoCarteira: 'Livre' | 'VA' | 'VR' | 'VT' | string
   dataVencimento: string
   mesReferencia: string
   quitada: boolean
@@ -47,6 +47,7 @@ export interface SummaryData {
   saldoLivre: number
   saldoVA: number
   saldoVR: number
+  saldoVT: number
   saldoProjetadoLivre: number
   sobraMensalLivre: number
   gastosPorCategoria: {
@@ -86,7 +87,7 @@ export const useFinanceStore = defineStore('finance', {
     const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`
     return {
       currentMonth: mesAtual,
-      selectedWallet: 'Livre' as 'Livre' | 'VA' | 'VR',
+      selectedWallet: 'Livre' as 'Livre' | 'VA' | 'VR' | 'VT',
       summary: null as SummaryData | null,
       loading: false
     }
@@ -98,7 +99,7 @@ export const useFinanceStore = defineStore('finance', {
       await this.syncAndFetch()
     },
 
-    setWallet(w: 'Livre' | 'VA' | 'VR') {
+    setWallet(w: 'Livre' | 'VA' | 'VR' | 'VT') {
       this.selectedWallet = w
     },
 
