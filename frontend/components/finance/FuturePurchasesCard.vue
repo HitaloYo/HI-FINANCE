@@ -80,9 +80,18 @@
           </div>
 
           <div class="flex items-center justify-between pt-1 border-t border-slate-50 text-[11px]">
-            <span class="text-slate-500 font-medium">
-              Poupar: <strong class="text-color4">{{ formatBRL(item.poupancaMensalNecessaria) }}/mês</strong>
-            </span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-slate-500 font-medium">
+                Poupar: <strong class="text-color4">{{ formatBRL(item.poupancaMensalNecessaria) }}/mês</strong>
+              </span>
+              <span
+                v-if="item.deficitCentavos && item.deficitCentavos > 0"
+                class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-900"
+                title="Déficit de meses anteriores para recuperação"
+              >
+                Déficit: {{ formatBRL(item.deficitCentavos) }}
+              </span>
+            </div>
             <div class="flex items-center gap-1.5">
               <button
                 @click="$emit('abrirAporte', item)"

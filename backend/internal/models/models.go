@@ -120,6 +120,7 @@ type GoalDeposit struct {
 	MesReferencia         string    `gorm:"size:7;not null;index" json:"mesReferencia"` // YYYY-MM
 	MetaSugeridaCentavos  int64     `gorm:"default:0;not null" json:"metaSugeridaCentavos"`
 	ValorAportadoCentavos int64     `gorm:"default:0;not null" json:"valorAportadoCentavos"`
+	ExpenseID             *uint     `gorm:"index" json:"expenseId"`
 	CreatedAt             time.Time `json:"createdAt"`
 	UpdatedAt             time.Time `json:"updatedAt"`
 }
@@ -160,6 +161,25 @@ type Task struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
 	Titulo    string    `gorm:"size:255;not null" json:"titulo"`
 	Concluida bool      `gorm:"default:false" json:"concluida"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// FinanceConfig armazena as preferências de módulos e carteiras ativas.
+type FinanceConfig struct {
+	ID        uint      `gorm:"primaryKey" json:"id"`
+	AtivaVA   bool      `gorm:"default:true" json:"ativaVA"`
+	AtivaVR   bool      `gorm:"default:true" json:"ativaVR"`
+	AtivaVT   bool      `gorm:"default:true" json:"ativaVT"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+// ExpenseCategory representa uma categoria de despesa personalizável com cor no gráfico.
+type ExpenseCategory struct {
+	ID        uint      `gorm:"primaryKey" json:"id"`
+	Nome      string    `gorm:"size:100;not null;uniqueIndex" json:"nome"`
+	CorHex    string    `gorm:"size:20;not null;default:'#030d4f'" json:"corHex"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
 }

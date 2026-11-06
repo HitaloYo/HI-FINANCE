@@ -44,9 +44,37 @@ func InitDB(dbPath string) *gorm.DB {
 		&models.CreditCard{},
 		&models.CreditCardInvoice{},
 		&models.Task{},
+		&models.FinanceConfig{},
+		&models.ExpenseCategory{},
 	)
 	if err != nil {
 		log.Fatalf("Falha crítica nas migrações automáticas: %v", err)
+	}
+
+	// Seed padrão de configurações financeiras
+	var cfgCount int64
+	db.Model(&models.FinanceConfig{}).Count(&cfgCount)
+	if cfgCount == 0 {
+		db.Create(&models.FinanceConfig{AtivaVA: true, AtivaVR: true, AtivaVT: true})
+	}
+
+	// Seed padrão de categorias de despesas
+	var catCount int64
+	db.Model(&models.ExpenseCategory{}).Count(&catCount)
+	if catCount == 0 {
+		defaultCats := []models.ExpenseCategory{
+			{Nome: "Contas Fixas / Recorrentes", CorHex: "#030d4f"},
+			{Nome: "Gastos Avulsos / Compras", CorHex: "#ffc52c"},
+			{Nome: "Assinaturas Fixas", CorHex: "#820ad1"},
+			{Nome: "Alimentação / Mercado", CorHex: "#059669"},
+			{Nome: "Transporte / Locomoção", CorHex: "#0284c7"},
+			{Nome: "Lazer & Bem-estar", CorHex: "#e85d04"},
+			{Nome: "Saúde & Farmácia", CorHex: "#e11d48"},
+			{Nome: "Educação & Cursos", CorHex: "#4f46e5"},
+		}
+		for _, cat := range defaultCats {
+			db.Create(&cat)
+		}
 	}
 
 	DB = db

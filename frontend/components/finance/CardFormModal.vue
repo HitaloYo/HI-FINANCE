@@ -79,17 +79,27 @@
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-color4 mb-1">Cor do Cartão</label>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-semibold text-color4">Cor de Destaque do Cartão</label>
+            <span class="text-[10px] text-slate-400 font-mono">{{ form.corHex }}</span>
+          </div>
           <div class="flex items-center gap-2">
-            <button
-              v-for="cor in coresDisponiveis"
-              :key="cor"
-              type="button"
-              @click="form.corHex = cor"
-              class="w-7 h-7 rounded-full border-2 transition active:scale-90"
-              :class="form.corHex === cor ? 'border-color2 scale-110 shadow-sm' : 'border-transparent'"
-              :style="{ backgroundColor: cor }"
-            />
+            <div class="flex-1 flex items-center gap-1.5 overflow-x-auto py-1 scrollbar-thin">
+              <button
+                v-for="cor in PALETA_AMPLA_CORES"
+                :key="cor"
+                type="button"
+                @click="form.corHex = cor"
+                class="w-6 h-6 rounded-full shrink-0 border-2 transition active:scale-90"
+                :class="form.corHex.toLowerCase() === cor.toLowerCase() ? 'border-color4 ring-2 ring-color2 scale-110' : 'border-white shadow-xs'"
+                :style="{ backgroundColor: cor }"
+                :title="cor"
+              />
+            </div>
+            <div class="relative w-7 h-7 rounded-full shrink-0 overflow-hidden border border-slate-300 shadow-xs cursor-pointer" title="Seletor livre de cor">
+              <input type="color" v-model="form.corHex" class="absolute -inset-2 w-12 h-12 cursor-pointer opacity-0" />
+              <div class="w-full h-full" :style="{ backgroundColor: form.corHex }" />
+            </div>
           </div>
         </div>
 
@@ -116,6 +126,7 @@ import { CreditCard, X } from 'lucide-vue-next'
 import { useFinanceStore, type CreditCard as ICreditCard } from '~/stores/finance'
 import { centavosToReais, reaisToCentavos } from '~/composables/useFormat'
 import { useToast } from '~/composables/useToast'
+import { PALETA_AMPLA_CORES } from '~/composables/useColors'
 
 const props = defineProps<{
   isOpen: boolean
@@ -129,8 +140,6 @@ const toast = useToast()
 
 const isEditing = ref(false)
 const salvando = ref(false)
-
-const coresDisponiveis = ['#030d4f', '#820ad1', '#e85d04', '#000000', '#1f2937', '#0284c7', '#059669']
 
 const form = reactive({
   nome: '',

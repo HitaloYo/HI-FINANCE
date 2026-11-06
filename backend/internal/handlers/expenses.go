@@ -107,8 +107,9 @@ func (h *FinanceHandler) DeleteExpense(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ID inválido"})
 	}
 
-	// Desvincular de faturas de cartão e despesas derivadas
+	// Desvincular de faturas de cartão, despesas derivadas e aportes
 	_ = h.db.Model(&models.CreditCardInvoice{}).Where("expense_id = ?", id).Update("expense_id", nil)
+	_ = h.db.Model(&models.GoalDeposit{}).Where("expense_id = ?", id).Update("expense_id", nil)
 	_ = h.db.Model(&models.Expense{}).Where("origem_id = ?", id).Update("origem_id", nil)
 
 	if err := h.db.Delete(&models.Expense{}, id).Error; err != nil {
@@ -178,12 +179,21 @@ func (h *FinanceHandler) UpdateFuturePurchase(c *fiber.Ctx) error {
 	return c.JSON(existing)
 }
 
-// DeleteFuturePurchase remove a compra futura.
+// DeleteFuturePurchase remove a compra futura e suas despesas de aporte geradas.
 func (h *FinanceHandler) DeleteFuturePurchase(c *fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ID inválido"})
 	}
+
+	var deposits []models.GoalDeposit
+	h.db.Where("future_purchase_id = ?", id).Find(&deposits)
+	for _, dep := range deposits {
+		if dep.ExpenseID != nil {
+			h.db.Delete(&models.Expense{}, *dep.ExpenseID)
+		}
+	}
+	h.db.Where("future_purchase_id = ?", id).Delete(&models.GoalDeposit{})
 
 	if err := h.db.Delete(&models.FuturePurchase{}, id).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Erro ao excluir compra futura"})

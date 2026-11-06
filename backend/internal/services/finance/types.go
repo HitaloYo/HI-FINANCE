@@ -4,6 +4,7 @@ import "rh-digital/internal/models"
 
 type CategoriaGasto struct {
 	Categoria  string           `json:"categoria"`
+	CorHex     string           `json:"corHex,omitempty"`
 	Total      int64            `json:"total"`
 	Percentual float64          `json:"percentual"`
 	Carteiras  map[string]int64 `json:"carteiras,omitempty"`
@@ -33,12 +34,14 @@ type TransacaoItem struct {
 
 type CompraFuturaViabilidade struct {
 	models.FuturePurchase
-	Faltante                 int64   `json:"faltante"`
-	MesesRestantes           int     `json:"mesesRestantes"`
-	SemPrazo                 bool    `json:"semPrazo"`
-	PoupancaMensalNecessaria int64   `json:"poupancaMensalNecessaria"`
-	CabeNoBolso              bool    `json:"cabeNoBolso"`
-	PercentualReservado      float64 `json:"percentualReservado"`
+	Faltante                   int64   `json:"faltante"`
+	MesesRestantes             int     `json:"mesesRestantes"`
+	SemPrazo                   bool    `json:"semPrazo"`
+	PoupancaMensalNecessaria   int64   `json:"poupancaMensalNecessaria"`
+	DeficitCentavos            int64   `json:"deficitCentavos"`
+	ParcelaRecuperacaoCentavos int64   `json:"parcelaRecuperacaoCentavos"`
+	CabeNoBolso                bool    `json:"cabeNoBolso"`
+	PercentualReservado        float64 `json:"percentualReservado"`
 }
 
 type SummaryResponse struct {
@@ -58,4 +61,6 @@ type SummaryResponse struct {
 	Despesas            []models.Expense          `json:"despesas"`
 	ComprasFuturas      []CompraFuturaViabilidade `json:"comprasFuturas"`
 	TotalReservado      int64                     `json:"totalReservado"`
+	Config              *models.FinanceConfig     `json:"config,omitempty"`
+	Categorias          []models.ExpenseCategory  `json:"categorias,omitempty"`
 }

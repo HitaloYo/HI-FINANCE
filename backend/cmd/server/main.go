@@ -119,6 +119,14 @@ func main() {
 	fin.Patch("/invoices/:id/toggle-paid", financeHandler.ToggleInvoicePaid)
 	fin.Delete("/invoices/:id", financeHandler.DeleteInvoice)
 
+	// Configurações e Categorias
+	fin.Get("/config", financeHandler.GetConfig)
+	fin.Put("/config", financeHandler.UpdateConfig)
+	fin.Get("/categories", financeHandler.ListCategories)
+	fin.Post("/categories", financeHandler.CreateCategory)
+	fin.Put("/categories/:id", financeHandler.UpdateCategory)
+	fin.Delete("/categories/:id", financeHandler.DeleteCategory)
+
 	// Rotas de Tasks
 	tasks := api.Group("/tasks")
 	tasks.Get("/", taskHandler.ListTasks)

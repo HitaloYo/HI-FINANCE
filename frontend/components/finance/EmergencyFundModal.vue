@@ -11,7 +11,7 @@
           </div>
           <div>
             <h3 class="text-base font-extrabold text-color4">Reserva de Emergência Adaptativa</h3>
-            <p class="text-xs text-slate-500">Recálculo dinâmico mensal para manter seu objetivo no prazo</p>
+            <p class="text-xs text-slate-500">Valor-alvo com projeção dinâmica de tempo e recuperação de déficit</p>
           </div>
         </div>
         <button @click="closeModal" class="p-1.5 rounded-full hover:bg-color1 text-slate-400 hover:text-color4 transition">
@@ -23,7 +23,7 @@
       <div class="mt-4 space-y-3.5">
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-color4 mb-1">Custo Mensal (R$)</label>
+            <label class="block text-xs font-semibold text-color4 mb-1">Gasto Mensal Essencial (R$)</label>
             <input
               v-model.number="custoMensalReais"
               type="number"
@@ -34,16 +34,15 @@
             />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-color4 mb-1">Prazo para Juntar</label>
-            <select
-              v-model="mesesPrazoPlano"
+            <label class="block text-xs font-semibold text-color4 mb-1">Capacidade de Aporte/mês (R$)</label>
+            <input
+              v-model.number="aporteBaseReais"
+              type="number"
+              step="0.01"
+              min="1"
               class="w-full bg-color1/50 border border-transparent focus:border-color2 focus:bg-white rounded-xl px-3 py-1.5 text-xs text-color4 font-bold outline-none"
-            >
-              <option :value="6">6 meses</option>
-              <option :value="12">12 meses (1 ano)</option>
-              <option :value="18">18 meses</option>
-              <option :value="24">24 meses (2 anos)</option>
-            </select>
+              placeholder="0,00"
+            />
           </div>
         </div>
 
@@ -64,43 +63,65 @@
           </div>
         </div>
 
-        <!-- Resumo da Meta Total e Saldo Acumulado -->
-        <div class="p-3.5 rounded-2xl bg-color1/40 border border-slate-200/70 flex items-center justify-between">
+        <!-- Resumo da Meta Total e Tempo Estimado -->
+        <div class="p-3.5 rounded-2xl bg-color1/40 border border-slate-200/70 grid grid-cols-3 gap-2 text-center">
           <div>
-            <span class="text-[11px] font-bold text-slate-400 block">Meta Total ({{ mesesCobertura }} meses de reserva)</span>
-            <span class="text-base font-black text-color4">{{ formatBRL(metaTotalCentavos) }}</span>
+            <span class="text-[10px] font-bold text-slate-400 block uppercase">Valor-Alvo Total</span>
+            <span class="text-sm font-black text-color4">{{ formatBRL(metaTotalCentavos) }}</span>
           </div>
-          <div class="text-right">
-            <span class="text-[11px] font-bold text-slate-400 block">Total Já Guardado</span>
-            <span class="text-base font-black text-emerald-700">{{ formatBRL(totalAcumuladoCentavos) }}</span>
+          <div>
+            <span class="text-[10px] font-bold text-slate-400 block uppercase">Já Guardado</span>
+            <span class="text-sm font-black text-emerald-700">{{ formatBRL(totalAcumuladoCentavos) }}</span>
+          </div>
+          <div>
+            <span class="text-[10px] font-bold text-slate-400 block uppercase">Tempo Estimado</span>
+            <span class="text-sm font-black text-sky-800">{{ tempoEstimadoMeses }} meses</span>
           </div>
         </div>
 
-        <!-- Seção Dinâmica: Meta Recomendada do Mês e Aporte -->
+        <!-- Seção Dinâmica do Aporte do Mês -->
         <div class="p-4 rounded-2xl bg-color5/40 border border-cyan-200/80 space-y-3">
           <div class="flex items-center justify-between">
             <div>
               <span class="text-[11px] font-extrabold text-cyan-900 uppercase tracking-wider block">Mês: {{ formatMonthBR(financeStore.currentMonth) }}</span>
-              <p class="text-xs text-slate-600">Restam <strong class="text-color4">{{ mesesRestantesPrazo }} meses</strong> até {{ formatMonthBR(prazoCalculado) }}.</p>
+              <p class="text-xs text-slate-600">Meta projetada para conclusão em <strong class="text-color4">{{ prazoEstimadoFormatado }}</strong></p>
             </div>
             <div class="text-right">
-              <span class="text-[10px] font-bold text-slate-500 uppercase block">Meta deste Mês</span>
-              <span class="text-base font-extrabold text-color4">{{ formatBRL(metaRecomendadaMesCentavos) }}</span>
+              <span class="text-[10px] font-bold text-slate-500 uppercase block">Parcela Base</span>
+              <span class="text-sm font-extrabold text-color4">{{ formatBRL(parcelaNormalCentavos) }}</span>
             </div>
           </div>
 
-          <div v-if="mensagemRecalculo" class="p-2.5 rounded-xl bg-white/80 border border-cyan-200 text-[11px] leading-tight text-slate-700">
-            {{ mensagemRecalculo }}
-          </div>
-
-          <div class="pt-2 border-t border-cyan-200/60 space-y-2">
-            <div class="flex items-center justify-between">
-              <label class="text-xs font-bold text-color4">Quanto conseguiu juntar este mês?</label>
-              <button type="button" @click="preencherMetaRecomendada" class="text-[10px] font-bold text-cyan-900 underline hover:text-color4">
-                Juntei a meta cheia
+          <!-- Seleção de Parcelas: Base vs Com Déficit -->
+          <div v-if="deficitAcumuladoCentavos > 0" class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-bold text-amber-900">
+              <span>Déficit acumulado pendente:</span>
+              <strong class="text-color3">{{ formatBRL(deficitAcumuladoCentavos) }}</strong>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button
+                type="button"
+                @click="aporteMesReais = centavosToReais(parcelaNormalCentavos)"
+                class="py-1 px-2 rounded-lg text-xs font-bold border transition text-left"
+                :class="reaisToCentavos(aporteMesReais) === parcelaNormalCentavos ? 'bg-white border-amber-400 shadow-xs text-color4' : 'bg-white/60 border-amber-200 text-slate-600 hover:bg-white'"
+              >
+                <div class="text-[10px] text-slate-400">Parcela Fixa</div>
+                <div>{{ formatBRL(parcelaNormalCentavos) }}</div>
+              </button>
+              <button
+                type="button"
+                @click="aporteMesReais = centavosToReais(parcelaRecuperacaoCentavos)"
+                class="py-1 px-2 rounded-lg text-xs font-bold border transition text-left"
+                :class="reaisToCentavos(aporteMesReais) === parcelaRecuperacaoCentavos ? 'bg-amber-100 border-amber-400 shadow-xs text-amber-950 ring-1 ring-amber-300' : 'bg-white/60 border-amber-200 text-slate-600 hover:bg-white'"
+              >
+                <div class="text-[10px] text-amber-800">Com Déficit (Recuperar)</div>
+                <div class="text-amber-900 font-extrabold">{{ formatBRL(parcelaRecuperacaoCentavos) }}</div>
               </button>
             </div>
+          </div>
 
+          <!-- Input de Aporte e Mensagem Reativa -->
+          <div class="space-y-2">
             <div class="flex items-center gap-2">
               <input
                 v-model.number="aporteMesReais"
@@ -119,8 +140,9 @@
                 {{ salvandoAporte ? 'Gravando...' : 'Salvar Aporte' }}
               </button>
             </div>
-            <p v-if="!metaExistente" class="text-[11px] text-color3 font-medium">
-              Salve o plano da reserva abaixo para começar a registrar os aportes mensais.
+
+            <p class="text-[11px] font-medium leading-tight px-1" :class="statusAporteMes.tipo === 'acelerado' || statusAporteMes.tipo === 'recuperado' ? 'text-emerald-700' : statusAporteMes.tipo === 'deficit' ? 'text-amber-800' : 'text-slate-500'">
+              {{ statusAporteMes.mensagem }}
             </p>
           </div>
         </div>
@@ -128,7 +150,7 @@
         <!-- Histórico Recente de Aportes -->
         <div v-if="historicoDeposits.length > 0" class="space-y-1.5 pt-1">
           <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Histórico de Aportes</span>
-          <div class="space-y-1 max-h-28 overflow-y-auto pr-1">
+          <div class="space-y-1 max-h-24 overflow-y-auto pr-1">
             <div
               v-for="dep in historicoDeposits"
               :key="dep.id"
@@ -136,8 +158,11 @@
             >
               <span class="font-bold text-color4">{{ formatMonthBR(dep.mesReferencia) }}</span>
               <span class="text-slate-500">Guardado: <strong class="text-color4">{{ formatBRL(dep.valorAportadoCentavos) }}</strong></span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" :class="dep.valorAportadoCentavos >= dep.metaSugeridaCentavos ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'">
-                {{ dep.valorAportadoCentavos >= dep.metaSugeridaCentavos ? 'Meta batida' : 'Abaixo da meta' }}
+              <span
+                class="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                :class="dep.valorAportadoCentavos > dep.metaSugeridaCentavos ? 'bg-sky-100 text-sky-800' : dep.valorAportadoCentavos >= dep.metaSugeridaCentavos ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'"
+              >
+                {{ dep.valorAportadoCentavos > dep.metaSugeridaCentavos ? 'Acelerado' : dep.valorAportadoCentavos >= dep.metaSugeridaCentavos ? 'Meta batida' : 'Abaixo da meta' }}
               </span>
             </div>
           </div>
@@ -145,9 +170,7 @@
 
         <!-- Ações do Modal -->
         <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-          <button type="button" @click="closeModal" class="px-4 py-2 rounded-full text-xs font-semibold text-slate-500 hover:bg-color1 transition">
-            Fechar
-          </button>
+          <button type="button" @click="closeModal" class="px-4 py-2 rounded-full text-xs font-semibold text-slate-500 hover:bg-color1 transition">Fechar</button>
           <button
             type="button"
             @click="salvarPlanoGeral"
@@ -182,24 +205,22 @@ const salvandoAporte = ref(false)
 const {
   opcoesMeses,
   mesesCobertura,
-  mesesPrazoPlano,
   custoMensalReais,
+  aporteBaseReais,
   aporteMesReais,
   historicoDeposits,
   metaExistente,
   metaTotalCentavos,
   totalAcumuladoCentavos,
-  prazoCalculado,
-  mesesRestantesPrazo,
-  metaRecomendadaMesCentavos,
-  mensagemRecalculo,
+  tempoEstimadoMeses,
+  prazoEstimadoFormatado,
+  deficitAcumuladoCentavos,
+  parcelaNormalCentavos,
+  parcelaRecuperacaoCentavos,
+  statusAporteMes,
   inicializarParametros,
   carregarHistorico
 } = useEmergencyFund()
-
-function preencherMetaRecomendada() {
-  aporteMesReais.value = centavosToReais(metaRecomendadaMesCentavos.value)
-}
 
 watch(() => props.isOpen, async (open) => {
   if (open) {
@@ -218,11 +239,11 @@ async function salvarAporteMes() {
   try {
     await financeStore.saveGoalDeposit(metaExistente.value.id, {
       mesReferencia: financeStore.currentMonth,
-      metaSugeridaCentavos: metaRecomendadaMesCentavos.value,
+      metaSugeridaCentavos: parcelaNormalCentavos.value,
       valorAportadoCentavos: reaisToCentavos(aporteMesReais.value)
     })
     await carregarHistorico()
-    toast.success('Aporte do mês registrado! Meta recalculada.')
+    toast.success('Aporte do mês registrado com sucesso!')
     emit('saved')
   } catch (err: any) {
     toast.error(err.message || 'Erro ao registrar aporte')
@@ -232,21 +253,25 @@ async function salvarAporteMes() {
 }
 
 async function salvarPlanoGeral() {
-  if (metaTotalCentavos.value <= 0) return toast.error('Custo inválido.')
+  if (metaTotalCentavos.value <= 0) return toast.error('Custo essencial inválido.')
   salvandoPlano.value = true
+  const [ano, mes] = financeStore.currentMonth.split('-').map(Number)
+  const dt = new Date(ano, mes - 1 + (tempoEstimadoMeses.value || 12), 1)
+  const prazoCalc = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`
+
   const payload = {
     itemDesejado: `Reserva de Emergência (${mesesCobertura.value} meses)`,
     custoTotalEstimadoCentavos: metaTotalCentavos.value,
-    prazoDesejado: prazoCalculado.value,
+    prazoDesejado: prazoCalc,
     prioridade: 'Alta' as const
   }
   try {
     if (metaExistente.value) {
       await financeStore.updateFuturePurchase(metaExistente.value.id, payload)
-      toast.success('Plano da Reserva atualizado!')
+      toast.success('Plano da Reserva de Emergência atualizado!')
     } else {
       await financeStore.createFuturePurchase(payload)
-      toast.success('Plano criado! Agora você pode registrar aportes.')
+      toast.success('Reserva de Emergência criada com sucesso!')
     }
     emit('saved')
     await carregarHistorico()

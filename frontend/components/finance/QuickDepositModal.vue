@@ -10,7 +10,7 @@
             <PiggyBank class="w-5 h-5 text-color4" />
           </div>
           <div>
-            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Aporte Rápido</span>
+            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Aporte na Meta</span>
             <h3 class="text-base font-extrabold text-color4 truncate max-w-[240px]">
               {{ meta.itemDesejado }}
             </h3>
@@ -31,76 +31,81 @@
           <span class="text-slate-500">Já Guardado:</span>
           <strong class="text-emerald-700">{{ formatBRL(meta.valorJaReservadoCentavos) }}</strong>
         </div>
-        <div v-if="valorRecomendadoCentavos > 0" class="flex items-center justify-between text-xs pt-1 border-t border-slate-200/60">
-          <span class="text-slate-500">Recomendado para este mês:</span>
-          <strong class="text-color4">{{ formatBRL(valorRecomendadoCentavos) }}</strong>
+        <div v-if="parcelaNormalCentavos > 0" class="flex items-center justify-between text-xs pt-1 border-t border-slate-200/60">
+          <span class="text-slate-500">Parcela mensal planejada:</span>
+          <strong class="text-color4">{{ formatBRL(parcelaNormalCentavos) }}</strong>
         </div>
       </div>
 
       <!-- Formulário de Aporte -->
       <form @submit.prevent="handleConfirmar" class="mt-4 space-y-3.5">
+        <!-- Seleção de Parcelas quando houver Déficit -->
+        <div v-if="deficitCentavos > 0" class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-bold text-amber-900">
+            <span>Déficit acumulado pendente:</span>
+            <strong class="text-color3">{{ formatBRL(deficitCentavos) }}</strong>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <button
+              type="button"
+              @click="valorAporteReais = centavosToReais(parcelaNormalCentavos)"
+              class="py-1 px-2 rounded-lg text-xs font-bold border transition text-left"
+              :class="reaisToCentavos(valorAporteReais) === parcelaNormalCentavos ? 'bg-white border-amber-400 shadow-xs text-color4 ring-1 ring-amber-300' : 'bg-white/60 border-amber-200 text-slate-600 hover:bg-white'"
+            >
+              <div class="text-[10px] text-slate-400">Parcela Fixa</div>
+              <div>{{ formatBRL(parcelaNormalCentavos) }}</div>
+            </button>
+            <button
+              type="button"
+              @click="valorAporteReais = centavosToReais(parcelaRecuperacaoCentavos)"
+              class="py-1 px-2 rounded-lg text-xs font-bold border transition text-left"
+              :class="reaisToCentavos(valorAporteReais) === parcelaRecuperacaoCentavos ? 'bg-amber-100 border-amber-400 shadow-xs text-amber-950 ring-1 ring-amber-300' : 'bg-white/60 border-amber-200 text-slate-600 hover:bg-white'"
+            >
+              <div class="text-[10px] text-amber-800">Com Déficit (Recuperar)</div>
+              <div class="text-amber-900 font-extrabold">{{ formatBRL(parcelaRecuperacaoCentavos) }}</div>
+            </button>
+          </div>
+        </div>
+
         <div>
           <label class="block text-xs font-semibold text-color4 mb-1">
             Valor do Aporte para {{ formatMonthBR(financeStore.currentMonth) }} (R$)
           </label>
-          <div class="relative">
-            <input
-              v-model.number="valorAporteReais"
-              type="number"
-              step="0.01"
-              min="0.01"
-              required
-              class="w-full bg-color1/50 border border-transparent focus:border-color2 focus:bg-white rounded-xl px-3.5 py-2.5 text-base text-color4 font-extrabold outline-none"
-              placeholder="0,00"
-              autofocus
-            />
-          </div>
+          <input
+            v-model.number="valorAporteReais"
+            type="number"
+            step="0.01"
+            min="0.01"
+            required
+            class="w-full bg-color1/50 border border-transparent focus:border-color2 focus:bg-white rounded-xl px-3.5 py-2.5 text-base text-color4 font-extrabold outline-none"
+            placeholder="0,00"
+            autofocus
+          />
         </div>
 
         <!-- Atalhos Rápidos -->
         <div class="flex items-center gap-1.5 flex-wrap">
           <button
-            v-if="valorRecomendadoCentavos > 0"
+            v-if="parcelaNormalCentavos > 0 && deficitCentavos === 0"
             type="button"
-            @click="valorAporteReais = centavosToReais(valorRecomendadoCentavos)"
+            @click="valorAporteReais = centavosToReais(parcelaNormalCentavos)"
             class="px-2.5 py-1 rounded-lg bg-color5/70 hover:bg-color5 text-color4 text-[11px] font-bold transition"
           >
-            Meta ({{ formatBRL(valorRecomendadoCentavos) }})
+            Parcela Planejada ({{ formatBRL(parcelaNormalCentavos) }})
           </button>
-          <button
-            type="button"
-            @click="somarAtalho(50)"
-            class="px-2.5 py-1 rounded-lg bg-color1 hover:bg-slate-200 text-color4 text-[11px] font-bold transition"
-          >
-            + R$ 50
-          </button>
-          <button
-            type="button"
-            @click="somarAtalho(100)"
-            class="px-2.5 py-1 rounded-lg bg-color1 hover:bg-slate-200 text-color4 text-[11px] font-bold transition"
-          >
-            + R$ 100
-          </button>
-          <button
-            type="button"
-            @click="somarAtalho(200)"
-            class="px-2.5 py-1 rounded-lg bg-color1 hover:bg-slate-200 text-color4 text-[11px] font-bold transition"
-          >
-            + R$ 200
-          </button>
+          <button type="button" @click="somarAtalho(50)" class="px-2.5 py-1 rounded-lg bg-color1 hover:bg-slate-200 text-color4 text-[11px] font-bold transition">+ R$ 50</button>
+          <button type="button" @click="somarAtalho(100)" class="px-2.5 py-1 rounded-lg bg-color1 hover:bg-slate-200 text-color4 text-[11px] font-bold transition">+ R$ 100</button>
+          <button type="button" @click="somarAtalho(200)" class="px-2.5 py-1 rounded-lg bg-color1 hover:bg-slate-200 text-color4 text-[11px] font-bold transition">+ R$ 200</button>
         </div>
 
-        <p v-if="diferencaMeta !== 0 && valorRecomendadoCentavos > 0" class="text-[11px] font-medium" :class="diferencaMeta > 0 ? 'text-emerald-700' : 'text-amber-800'">
-          {{ diferencaMeta > 0 ? `Aportando ${formatBRL(diferencaMeta)} acima da meta mensal sugerida.` : `Aportando ${formatBRL(Math.abs(diferencaMeta))} abaixo da meta (o restante será recalculado no mês seguinte).` }}
+        <!-- Mensagem Dinâmica do Impacto do Aporte -->
+        <p v-if="statusAporte.mensagem" class="text-[11px] font-medium leading-tight" :class="statusAporte.tipo === 'acelerado' || statusAporte.tipo === 'recuperado' ? 'text-emerald-700' : statusAporte.tipo === 'deficit' ? 'text-amber-800' : 'text-slate-500'">
+          {{ statusAporte.mensagem }}
         </p>
 
         <!-- Ações -->
         <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-          <button
-            type="button"
-            @click="closeModal"
-            class="px-4 py-2 rounded-full text-xs font-semibold text-slate-500 hover:bg-color1 transition"
-          >
+          <button type="button" @click="closeModal" class="px-4 py-2 rounded-full text-xs font-semibold text-slate-500 hover:bg-color1 transition">
             Cancelar
           </button>
           <button
@@ -140,7 +145,7 @@ const toast = useToast()
 const valorAporteReais = ref(0)
 const salvando = ref(false)
 
-const valorRecomendadoCentavos = computed(() => {
+const parcelaNormalCentavos = computed(() => {
   if (!props.meta) return 0
   if (props.meta.poupancaMensalNecessaria && props.meta.poupancaMensalNecessaria > 0) {
     return props.meta.poupancaMensalNecessaria
@@ -150,15 +155,47 @@ const valorRecomendadoCentavos = computed(() => {
   return Math.ceil(faltante / meses)
 })
 
-const diferencaMeta = computed(() => {
+const deficitCentavos = computed(() => {
+  return props.meta?.deficitCentavos || 0
+})
+
+const parcelaRecuperacaoCentavos = computed(() => {
+  if (props.meta?.parcelaRecuperacaoCentavos && props.meta.parcelaRecuperacaoCentavos > 0) {
+    return props.meta.parcelaRecuperacaoCentavos
+  }
+  return parcelaNormalCentavos.value + deficitCentavos.value
+})
+
+const statusAporte = computed(() => {
   const aporteCent = reaisToCentavos(valorAporteReais.value)
-  return aporteCent - valorRecomendadoCentavos.value
+  const base = parcelaNormalCentavos.value
+  if (aporteCent <= 0) return { tipo: 'pendente', mensagem: '' }
+
+  if (deficitCentavos.value > 0 && aporteCent >= parcelaRecuperacaoCentavos.value) {
+    return { tipo: 'recuperado', mensagem: 'Excelente! Você está quitando o déficit passado e restabelecendo o prazo original da meta.' }
+  }
+
+  if (aporteCent > base) {
+    const extra = aporteCent - base
+    return { tipo: 'acelerado', mensagem: `Aporte acelerado (+${formatBRL(extra)})! Esse valor extra encurta o tempo até a conclusão da meta.` }
+  }
+
+  if (aporteCent < base) {
+    const def = base - aporteCent
+    return { tipo: 'deficit', mensagem: `Aporte abaixo do planejado (-${formatBRL(def)}). O déficit será acumulado para recuperação no mês seguinte.` }
+  }
+
+  return { tipo: 'normal', mensagem: 'Aporte alinhado ao cronograma mensal planejado.' }
 })
 
 watch(() => props.isOpen, (open) => {
   if (open && props.meta) {
-    const rec = centavosToReais(valorRecomendadoCentavos.value)
-    valorAporteReais.value = rec > 0 ? rec : 100
+    if (deficitCentavos.value > 0) {
+      valorAporteReais.value = centavosToReais(parcelaRecuperacaoCentavos.value)
+    } else {
+      const rec = centavosToReais(parcelaNormalCentavos.value)
+      valorAporteReais.value = rec > 0 ? rec : 100
+    }
   }
 })
 
@@ -177,7 +214,7 @@ async function handleConfirmar() {
     const centavos = reaisToCentavos(valorAporteReais.value)
     await financeStore.saveGoalDeposit(props.meta.id, {
       mesReferencia: financeStore.currentMonth,
-      metaSugeridaCentavos: valorRecomendadoCentavos.value,
+      metaSugeridaCentavos: parcelaNormalCentavos.value,
       valorAportadoCentavos: centavos
     })
     toast.success(`Aporte de ${formatBRL(centavos)} registrado com sucesso!`)

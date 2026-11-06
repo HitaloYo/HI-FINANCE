@@ -49,6 +49,15 @@
         </button>
 
         <button
+          @click="isSettingsModalOpen = true"
+          class="ml-1 px-3.5 py-1.5 rounded-full bg-color1 hover:bg-slate-200 text-color4 text-xs font-bold transition flex items-center gap-1.5 active:scale-95"
+          title="Configurações de carteiras e categorias"
+        >
+          <Settings class="w-3.5 h-3.5 text-color4" />
+          <span class="hidden sm:inline">Configurações</span>
+        </button>
+
+        <button
           @click="sincronizarMesAtual"
           class="ml-1 px-3.5 py-1.5 rounded-full bg-color5 hover:bg-sky-200 text-color4 text-xs font-bold transition flex items-center gap-1 active:scale-95"
           title="Forçar sincronização de receitas e despesas recorrentes"
@@ -131,12 +140,17 @@
       :is-open="isCardsModalOpen"
       @close="isCardsModalOpen = false"
     />
+
+    <FinanceSettingsModal
+      :is-open="isSettingsModalOpen"
+      @close="isSettingsModalOpen = false"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { Calendar, ChevronLeft, ChevronRight, RefreshCw, CreditCard } from 'lucide-vue-next'
+import { Calendar, ChevronLeft, ChevronRight, RefreshCw, CreditCard, Settings } from 'lucide-vue-next'
 import { useFinanceStore, type FuturePurchase, type Income, type Expense } from '~/stores/finance'
 import { formatMonthBR } from '~/composables/useFormat'
 import { useToast } from '~/composables/useToast'
@@ -151,6 +165,7 @@ import FuturePurchaseModal from '~/components/finance/FuturePurchaseModal.vue'
 import EmergencyFundModal from '~/components/finance/EmergencyFundModal.vue'
 import QuickDepositModal from '~/components/finance/QuickDepositModal.vue'
 import CreditCardsModal from '~/components/finance/CreditCardsModal.vue'
+import FinanceSettingsModal from '~/components/finance/FinanceSettingsModal.vue'
 
 const financeStore = useFinanceStore()
 const toast = useToast()
@@ -167,6 +182,7 @@ const purchaseToEdit = ref<FuturePurchase | null>(null)
 const isEmergencyModalOpen = ref(false)
 const isDepositModalOpen = ref(false)
 const isCardsModalOpen = ref(false)
+const isSettingsModalOpen = ref(false)
 const metaParaAporte = ref<FuturePurchase | null>(null)
 
 function abrirAporteRapido(item: FuturePurchase) {
@@ -233,5 +249,9 @@ async function onFinanceDataChanged() {
 
 onMounted(async () => {
   await financeStore.syncAndFetch()
+  await Promise.all([
+    financeStore.fetchConfig(),
+    financeStore.fetchCategories()
+  ])
 })
 </script>

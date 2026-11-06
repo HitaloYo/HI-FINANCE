@@ -125,7 +125,7 @@ func GenerateFinanceSummaryPDF(s *finance.SummaryResponse) ([]byte, error) {
 		zebra = !zebra
 
 		tipo := "Avulsa"
-		if exp.RecorrenteMensal || exp.Categoria == "AssinaturaFixa" || exp.Categoria == "ContaMes" {
+		if exp.RecorrenteMensal {
 			tipo = "Fixa"
 		}
 

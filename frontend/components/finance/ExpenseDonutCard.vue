@@ -29,7 +29,7 @@
           <div class="flex items-center gap-2">
             <span
               class="w-2.5 h-2.5 rounded-full"
-              :style="{ backgroundColor: getCorCategoria(idx) }"
+              :style="{ backgroundColor: getCorCategoria(item, idx) }"
             />
             <span class="font-medium text-color4">{{ formatCategoria(item.categoria) }}</span>
           </div>
@@ -69,16 +69,19 @@ const coresPaleta = [
   '#38bdf8'  // sky
 ]
 
-function getCorCategoria(idx: number) {
+function getCorCategoria(item: any, idx: number) {
+  if (item?.corHex) return item.corHex
+  const cat = financeStore.categories.find(c => c.nome === item?.categoria || c.nome === formatCategoria(item?.categoria || ''))
+  if (cat?.corHex) return cat.corHex
   return coresPaleta[idx % coresPaleta.length]
 }
 
 function formatCategoria(cat: string) {
   switch (cat) {
     case 'ContaMes':
-      return 'Contas do Mês'
+      return 'Contas Fixas / Recorrentes'
     case 'CompraItem':
-      return 'Compras / Supermercado'
+      return 'Gastos Avulsos / Compras'
     case 'AssinaturaFixa':
       return 'Assinaturas Fixas'
     default:
@@ -97,7 +100,7 @@ const chartData = computed(() => {
     datasets: [
       {
         data: lista.map(c => c.total / 100),
-        backgroundColor: lista.map((_, i) => getCorCategoria(i)),
+        backgroundColor: lista.map((c, i) => getCorCategoria(c, i)),
         borderWidth: 2,
         borderColor: '#ffffff',
         hoverOffset: 4

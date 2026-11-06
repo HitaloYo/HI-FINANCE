@@ -1,8 +1,10 @@
 package handlers
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 
@@ -83,6 +85,9 @@ func (h *FinanceHandler) SaveGoalDeposit(c *fiber.Ctx) error {
 		}
 	}
 
+	// Sincronizar despesa vinculada para debitar automaticamente do saldo disponível Livre
+	h.syncDepositExpense(&meta, &deposit)
+
 	// Recalcular soma total acumulada para a meta
 	var totalAcumulado int64
 	row := h.db.Model(&models.GoalDeposit{}).
@@ -100,4 +105,56 @@ func (h *FinanceHandler) SaveGoalDeposit(c *fiber.Ctx) error {
 		"deposit":                  deposit,
 		"valorJaReservadoCentavos": totalAcumulado,
 	})
+}
+
+// syncDepositExpense garante que todo aporte gere/atualize uma despesa quitada na carteira Livre.
+func (h *FinanceHandler) syncDepositExpense(meta *models.FuturePurchase, dep *models.GoalDeposit) {
+	nomeDespesa := fmt.Sprintf("Aporte: %s", meta.ItemDesejado)
+	dtVenc := fmt.Sprintf("%s-10", dep.MesReferencia)
+	hoje := time.Now().Format("2006-01-02")
+	if strings.HasPrefix(hoje, dep.MesReferencia) {
+		dtVenc = hoje
+	}
+
+	if dep.ValorAportadoCentavos <= 0 {
+		if dep.ExpenseID != nil {
+			h.db.Delete(&models.Expense{}, *dep.ExpenseID)
+			dep.ExpenseID = nil
+			h.db.Model(dep).Update("expense_id", nil)
+		}
+		return
+	}
+
+	if dep.ExpenseID != nil {
+		var exp models.Expense
+		if err := h.db.First(&exp, *dep.ExpenseID).Error; err == nil {
+			exp.Descricao = nomeDespesa
+			exp.ValorUnitarioCentavos = dep.ValorAportadoCentavos
+			exp.ValorTotalCentavos = dep.ValorAportadoCentavos
+			exp.DataVencimento = dtVenc
+			exp.MesReferencia = dep.MesReferencia
+			exp.Quitada = true
+			exp.MetodoCarteira = "Livre"
+			_ = h.db.Save(&exp)
+			return
+		}
+	}
+
+	// Criar nova despesa
+	exp := models.Expense{
+		Descricao:             nomeDespesa,
+		Categoria:             "CompraItem",
+		Quantidade:            1,
+		ValorUnitarioCentavos: dep.ValorAportadoCentavos,
+		ValorTotalCentavos:   dep.ValorAportadoCentavos,
+		MetodoCarteira:        "Livre",
+		DataVencimento:        dtVenc,
+		MesReferencia:         dep.MesReferencia,
+		Quitada:               true,
+		RecorrenteMensal:      false,
+	}
+	if err := h.db.Create(&exp).Error; err == nil {
+		dep.ExpenseID = &exp.ID
+		h.db.Model(dep).Update("expense_id", exp.ID)
+	}
 }

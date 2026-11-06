@@ -62,9 +62,9 @@
             <label class="block text-xs font-semibold text-color4 mb-1">Carteira / Destino</label>
             <select v-model="form.categoriaCarteira" class="w-full bg-color1/50 border border-transparent focus:border-color2 focus:bg-white rounded-xl px-3 py-2 text-xs text-color4 outline-none font-semibold">
               <option value="Salario">Salário (Livre)</option>
-              <option value="VA">Vale Alimentação (VA)</option>
-              <option value="VR">Vale Refeição (VR)</option>
-              <option value="VT">Vale Transporte (VT)</option>
+              <option v-if="financeStore.config?.ativaVA" value="VA">Vale Alimentação (VA)</option>
+              <option v-if="financeStore.config?.ativaVR" value="VR">Vale Refeição (VR)</option>
+              <option v-if="financeStore.config?.ativaVT" value="VT">Vale Transporte (VT)</option>
               <option value="Extra">Extra (Livre)</option>
             </select>
           </div>

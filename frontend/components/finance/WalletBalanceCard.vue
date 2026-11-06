@@ -19,7 +19,7 @@
 
         <div class="flex items-center p-1 bg-color1/70 border border-slate-200/50 rounded-full gap-1">
           <button
-            v-for="w in ['Livre', 'VA', 'VR', 'VT'] as const"
+            v-for="w in carteirasDisponiveis"
             :key="w"
             @click="financeStore.setWallet(w)"
             class="px-3 py-1 rounded-full text-xs font-bold transition"
@@ -80,7 +80,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { Plus, Minus, Eye, EyeOff } from 'lucide-vue-next'
 import { useFinanceStore } from '~/stores/finance'
 import { formatBRL } from '~/composables/useFormat'
@@ -91,6 +91,21 @@ defineEmits<{
 }>()
 
 const financeStore = useFinanceStore()
+
+const carteirasDisponiveis = computed(() => {
+  const lista: ('Livre' | 'VA' | 'VR' | 'VT')[] = ['Livre']
+  const cfg = financeStore.config
+  if (cfg?.ativaVA) lista.push('VA')
+  if (cfg?.ativaVR) lista.push('VR')
+  if (cfg?.ativaVT) lista.push('VT')
+  return lista
+})
+
+watch(carteirasDisponiveis, (novas) => {
+  if (!novas.includes(financeStore.selectedWallet)) {
+    financeStore.setWallet('Livre')
+  }
+}, { immediate: true })
 
 const saldoAtivoCarteira = computed(() => {
   if (!financeStore.summary) return 0

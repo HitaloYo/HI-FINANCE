@@ -200,7 +200,7 @@ const filtroTipo = ref<'Todas' | 'Fixas' | 'Avulsas'>('Todas')
 const filtroStatus = ref<'Todas' | 'Pendentes' | 'Quitadas'>('Todas')
 
 function ehFixa(exp: Expense): boolean {
-  return exp.recorrenteMensal || exp.categoria === 'AssinaturaFixa' || exp.categoria === 'ContaMes'
+  return Boolean(exp.recorrenteMensal)
 }
 
 const todasDespesas = computed<Expense[]>(() => {

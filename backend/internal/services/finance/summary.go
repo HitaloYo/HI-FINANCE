@@ -29,7 +29,7 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 	}
 
 	var purchases []models.FuturePurchase
-	if err := db.Order("created_at desc").Find(&purchases).Error; err != nil {
+	if err := db.Preload("Deposits").Order("created_at desc").Find(&purchases).Error; err != nil {
 		return nil, err
 	}
 
@@ -64,6 +64,26 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 		}
 	}
 
+	var allCategories []models.ExpenseCategory
+	db.Order("nome asc").Find(&allCategories)
+	var finConfig models.FinanceConfig
+	db.First(&finConfig)
+	catColorMap := map[string]string{
+		"ContaMes": "#030d4f", "CompraItem": "#ffc52c", "AssinaturaFixa": "#820ad1",
+	}
+	for _, c := range allCategories {
+		catColorMap[c.Nome] = c.CorHex
+	}
+	if cor, ok := catColorMap["Contas Fixas / Recorrentes"]; ok {
+		catColorMap["ContaMes"] = cor
+	}
+	if cor, ok := catColorMap["Gastos Avulsos / Compras"]; ok {
+		catColorMap["CompraItem"] = cor
+	}
+	if cor, ok := catColorMap["Assinaturas Fixas"]; ok {
+		catColorMap["AssinaturaFixa"] = cor
+	}
+
 	gastosCatMap := make(map[string]*CategoriaGasto)
 	var totalDespesasMes int64
 	var contasPendentes []models.Expense
@@ -74,8 +94,13 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 
 		cg, ok := gastosCatMap[exp.Categoria]
 		if !ok {
+			cor := catColorMap[exp.Categoria]
+			if cor == "" {
+				cor = "#030d4f"
+			}
 			cg = &CategoriaGasto{
 				Categoria: exp.Categoria,
+				CorHex:    cor,
 				Carteiras: make(map[string]int64),
 			}
 			gastosCatMap[exp.Categoria] = cg
@@ -177,7 +202,7 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 	})
 
 	// 5. Viabilidade de Compras Futuras
-	var comprasViab []CompraFuturaViabilidade
+	comprasViab := make([]CompraFuturaViabilidade, 0)
 	var totalReservado int64
 	for _, p := range purchases {
 		totalReservado += p.ValorJaReservadoCentavos
@@ -192,6 +217,20 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 			poupanca = int64(math.Ceil(float64(faltante) / float64(meses)))
 		}
 
+		// Déficit acumulado de aportes de meses anteriores
+		var metaAcumuladaAnterior, aportadoAcumuladoAnterior int64
+		for _, dep := range p.Deposits {
+			if dep.MesReferencia < month {
+				metaAcumuladaAnterior += dep.MetaSugeridaCentavos
+				aportadoAcumuladoAnterior += dep.ValorAportadoCentavos
+			}
+		}
+		deficit := metaAcumuladaAnterior - aportadoAcumuladoAnterior
+		if deficit < 0 {
+			deficit = 0
+		}
+		parcelaRecup := poupanca + deficit
+
 		cabe := poupanca <= sobraMensalLivre
 		percRes := float64(0)
 		if p.CustoTotalEstimadoCentavos > 0 {
@@ -202,13 +241,15 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 		}
 
 		comprasViab = append(comprasViab, CompraFuturaViabilidade{
-			FuturePurchase:           p,
-			Faltante:                 faltante,
-			MesesRestantes:           meses,
-			SemPrazo:                 semPrazo,
-			PoupancaMensalNecessaria: poupanca,
-			CabeNoBolso:              cabe,
-			PercentualReservado:      percRes,
+			FuturePurchase:             p,
+			Faltante:                   faltante,
+			MesesRestantes:             meses,
+			SemPrazo:                   semPrazo,
+			PoupancaMensalNecessaria:   poupanca,
+			DeficitCentavos:            deficit,
+			ParcelaRecuperacaoCentavos: parcelaRecup,
+			CabeNoBolso:                cabe,
+			PercentualReservado:        percRes,
 		})
 	}
 
@@ -229,6 +270,8 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 		Despesas:            expenses,
 		ComprasFuturas:      comprasViab,
 		TotalReservado:      totalReservado,
+		Config:              &finConfig,
+		Categorias:          allCategories,
 	}, nil
 }
 

@@ -15,7 +15,7 @@ export interface Income {
 export interface Expense {
   id: number
   descricao: string
-  categoria: 'ContaMes' | 'CompraItem' | 'AssinaturaFixa' | string
+  categoria: string
   quantidade: number
   valorUnitarioCentavos: number
   valorTotalCentavos: number
@@ -38,8 +38,11 @@ export interface FuturePurchase {
   mesesRestantes?: number
   semPrazo?: boolean
   poupancaMensalNecessaria?: number
+  deficitCentavos?: number
+  parcelaRecuperacaoCentavos?: number
   cabeNoBolso?: boolean
   percentualReservado?: number
+  deposits?: GoalDeposit[]
 }
 
 export interface GoalDeposit {
@@ -48,6 +51,7 @@ export interface GoalDeposit {
   mesReferencia: string
   metaSugeridaCentavos: number
   valorAportadoCentavos: number
+  expenseId?: number
   createdAt?: string
   updatedAt?: string
 }
@@ -76,6 +80,19 @@ export interface CreditCardInvoice {
   expenseId?: number
 }
 
+export interface FinanceConfig {
+  id?: number
+  ativaVA: boolean
+  ativaVR: boolean
+  ativaVT: boolean
+}
+
+export interface ExpenseCategory {
+  id: number
+  nome: string
+  corHex: string
+}
+
 export interface SummaryData {
   mesReferencia: string
   saldoLivre: number
@@ -86,36 +103,15 @@ export interface SummaryData {
   sobraMensalLivre: number
   totalDespesasMes?: number
   totalDespesasLivre?: number
-  gastosPorCategoria: {
-    categoria: string
-    total: number
-    percentual: number
-    carteiras?: Record<string, number>
-  }[]
-  rendas: {
-    id: number
-    descricao: string
-    categoriaCarteira: string
-    tipo: string
-    diaRecebimento: number
-    previsto: number
-    recebido: number
-    percentual: number
-    recebidoBool: boolean
-  }[]
-  transacoes: {
-    id: number
-    tipo: 'renda' | 'despesa'
-    descricao: string
-    valorCentavos: number
-    carteira: string
-    data: string
-    statusConcluido: boolean
-  }[]
+  gastosPorCategoria: { categoria: string; corHex?: string; total: number; percentual: number; carteiras?: Record<string, number> }[]
+  rendas: { id: number; descricao: string; categoriaCarteira: string; tipo: string; diaRecebimento: number; previsto: number; recebido: number; percentual: number; recebidoBool: boolean }[]
+  transacoes: { id: number; tipo: 'renda' | 'despesa'; descricao: string; valorCentavos: number; carteira: string; data: string; statusConcluido: boolean }[]
   contasPendentes: Expense[]
   despesas?: Expense[]
   comprasFuturas: FuturePurchase[]
   totalReservado: number
+  config?: FinanceConfig
+  categorias?: ExpenseCategory[]
 }
 
 export const useFinanceStore = defineStore('finance', {
@@ -128,26 +124,24 @@ export const useFinanceStore = defineStore('finance', {
       selectedWallet: 'Livre' as 'Livre' | 'VA' | 'VR' | 'VT',
       summary: null as SummaryData | null,
       loading: false,
-      hideSensitiveValues: savedPrivacy
+      hideSensitiveValues: savedPrivacy,
+      config: { ativaVA: true, ativaVR: true, ativaVT: true } as FinanceConfig,
+      categories: [] as ExpenseCategory[]
     }
   },
 
   actions: {
     togglePrivacy() {
       this.hideSensitiveValues = !this.hideSensitiveValues
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('rh_finance_hide_sensitive', String(this.hideSensitiveValues))
-      }
+      if (typeof window !== 'undefined') localStorage.setItem('rh_finance_hide_sensitive', String(this.hideSensitiveValues))
     },
     async setMonth(mes: string) {
       this.currentMonth = mes
       await this.syncAndFetch()
     },
-
     setWallet(w: 'Livre' | 'VA' | 'VR' | 'VT') {
       this.selectedWallet = w
     },
-
     async syncAndFetch() {
       const api = useApi()
       this.loading = true
@@ -155,126 +149,123 @@ export const useFinanceStore = defineStore('finance', {
         await api.post(`/api/finance/sync-month?month=${this.currentMonth}`)
         const data = await api.get<SummaryData>(`/api/finance/summary?month=${this.currentMonth}`)
         this.summary = data
+        if (data.config) this.config = data.config
+        if (data.categorias) this.categories = data.categorias
       } finally {
         this.loading = false
       }
     },
-
-    async toggleIncome(id: number) {
-      const api = useApi()
-      await api.patch(`/api/finance/incomes/${id}/toggle-received`)
-      await this.fetchSummaryOnly()
-    },
-
-    async toggleExpense(id: number) {
-      const api = useApi()
-      await api.patch(`/api/finance/expenses/${id}/toggle-paid`)
-      await this.fetchSummaryOnly()
-    },
-
     async fetchSummaryOnly() {
-      const api = useApi()
-      const data = await api.get<SummaryData>(`/api/finance/summary?month=${this.currentMonth}`)
+      const data = await useApi().get<SummaryData>(`/api/finance/summary?month=${this.currentMonth}`)
       this.summary = data
+      if (data.config) this.config = data.config
+      if (data.categorias) this.categories = data.categorias
     },
-
+    async toggleIncome(id: number) {
+      await useApi().patch(`/api/finance/incomes/${id}/toggle-received`)
+      await this.fetchSummaryOnly()
+    },
+    async toggleExpense(id: number) {
+      await useApi().patch(`/api/finance/expenses/${id}/toggle-paid`)
+      await this.fetchSummaryOnly()
+    },
     async createIncome(data: Partial<Income>) {
-      const api = useApi()
-      await api.post('/api/finance/incomes', {
-        ...data,
-        mesReferencia: data.mesReferencia || this.currentMonth
-      })
+      await useApi().post('/api/finance/incomes', { ...data, mesReferencia: data.mesReferencia || this.currentMonth })
       await this.fetchSummaryOnly()
     },
-
     async updateIncome(id: number, data: Partial<Income>) {
-      const api = useApi()
-      await api.put(`/api/finance/incomes/${id}`, data)
+      await useApi().put(`/api/finance/incomes/${id}`, data)
       await this.fetchSummaryOnly()
     },
-
     async deleteIncome(id: number) {
-      const api = useApi()
-      await api.del(`/api/finance/incomes/${id}`)
+      await useApi().del(`/api/finance/incomes/${id}`)
       await this.fetchSummaryOnly()
     },
-
     async createExpense(data: Partial<Expense>) {
-      const api = useApi()
-      await api.post('/api/finance/expenses', {
-        ...data,
-        mesReferencia: data.mesReferencia || this.currentMonth
-      })
+      await useApi().post('/api/finance/expenses', { ...data, mesReferencia: data.mesReferencia || this.currentMonth })
       await this.fetchSummaryOnly()
     },
-
     async updateExpense(id: number, data: Partial<Expense>) {
-      const api = useApi()
-      await api.put(`/api/finance/expenses/${id}`, data)
+      await useApi().put(`/api/finance/expenses/${id}`, data)
       await this.fetchSummaryOnly()
     },
-
     async deleteExpense(id: number) {
-      const api = useApi()
-      await api.del(`/api/finance/expenses/${id}`)
+      await useApi().del(`/api/finance/expenses/${id}`)
       await this.fetchSummaryOnly()
     },
-
     async createFuturePurchase(data: Partial<FuturePurchase>) {
-      const api = useApi()
-      await api.post('/api/finance/future-purchases', data)
+      await useApi().post('/api/finance/future-purchases', data)
       await this.fetchSummaryOnly()
     },
-
     async updateFuturePurchase(id: number, data: Partial<FuturePurchase>) {
-      const api = useApi()
-      await api.put(`/api/finance/future-purchases/${id}`, data)
+      await useApi().put(`/api/finance/future-purchases/${id}`, data)
       await this.fetchSummaryOnly()
     },
-
     async deleteFuturePurchase(id: number) {
-      const api = useApi()
-      await api.del(`/api/finance/future-purchases/${id}`)
+      await useApi().del(`/api/finance/future-purchases/${id}`)
       await this.fetchSummaryOnly()
     },
-
-    async fetchGoalDeposits(purchaseId: number): Promise<GoalDeposit[]> {
-      const api = useApi()
-      return await api.get<GoalDeposit[]>(`/api/finance/future-purchases/${purchaseId}/deposits`)
+    async fetchGoalDeposits(purchaseId: number) {
+      return await useApi().get<GoalDeposit[]>(`/api/finance/future-purchases/${purchaseId}/deposits`)
     },
-
     async saveGoalDeposit(purchaseId: number, data: { mesReferencia: string; metaSugeridaCentavos: number; valorAportadoCentavos: number }) {
-      const api = useApi()
-      const res = await api.post<{ deposit: GoalDeposit; valorJaReservadoCentavos: number }>(`/api/finance/future-purchases/${purchaseId}/deposits`, data)
+      const res = await useApi().post<{ deposit: GoalDeposit; valorJaReservadoCentavos: number }>(`/api/finance/future-purchases/${purchaseId}/deposits`, data)
       await this.fetchSummaryOnly()
       return res
     },
-
-    async fetchCards(m?: string): Promise<CreditCard[]> {
+    async fetchCards(m?: string) {
       return await useApi().get<CreditCard[]>(`/api/finance/cards?month=${m || this.currentMonth}`)
     },
-    async createCard(data: Partial<CreditCard>): Promise<CreditCard> {
+    async createCard(data: Partial<CreditCard>) {
       return await useApi().post<CreditCard>('/api/finance/cards', data)
     },
-    async updateCard(id: number, data: Partial<CreditCard>): Promise<CreditCard> {
+    async updateCard(id: number, data: Partial<CreditCard>) {
       return await useApi().put<CreditCard>(`/api/finance/cards/${id}`, data)
     },
-    async deleteCard(id: number): Promise<void> {
+    async deleteCard(id: number) {
       await useApi().del(`/api/finance/cards/${id}`)
       await this.fetchSummaryOnly()
     },
-    async saveInvoice(cardId: number, data: any): Promise<CreditCardInvoice> {
+    async saveInvoice(cardId: number, data: any) {
       const res = await useApi().post<CreditCardInvoice>(`/api/finance/cards/${cardId}/invoices`, data)
       await this.fetchSummaryOnly()
       return res
     },
-    async toggleInvoicePaid(id: number): Promise<CreditCardInvoice> {
+    async toggleInvoicePaid(id: number) {
       const res = await useApi().patch<CreditCardInvoice>(`/api/finance/invoices/${id}/toggle-paid`)
       await this.fetchSummaryOnly()
       return res
     },
-    async deleteInvoice(id: number): Promise<void> {
+    async deleteInvoice(id: number) {
       await useApi().del(`/api/finance/invoices/${id}`)
+      await this.fetchSummaryOnly()
+    },
+    async updateConfig(data: Partial<FinanceConfig>) {
+      const res = await useApi().put<FinanceConfig>('/api/finance/config', data)
+      this.config = res
+      await this.fetchSummaryOnly()
+      return res
+    },
+    async fetchCategories() {
+      const cats = await useApi().get<ExpenseCategory[]>('/api/finance/categories')
+      this.categories = cats
+      return cats
+    },
+    async createCategory(data: { nome: string; corHex: string }) {
+      const res = await useApi().post<ExpenseCategory>('/api/finance/categories', data)
+      await this.fetchCategories()
+      await this.fetchSummaryOnly()
+      return res
+    },
+    async updateCategory(id: number, data: { nome?: string; corHex?: string }) {
+      const res = await useApi().put<ExpenseCategory>(`/api/finance/categories/${id}`, data)
+      await this.fetchCategories()
+      await this.fetchSummaryOnly()
+      return res
+    },
+    async deleteCategory(id: number) {
+      await useApi().del(`/api/finance/categories/${id}`)
+      await this.fetchCategories()
       await this.fetchSummaryOnly()
     }
   }
