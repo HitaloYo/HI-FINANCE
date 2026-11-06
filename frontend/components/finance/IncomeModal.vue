@@ -96,6 +96,7 @@ import { X } from 'lucide-vue-next'
 import { useFinanceStore, type Income } from '~/stores/finance'
 import { useToast } from '~/composables/useToast'
 import { centavosToReais, reaisToCentavos } from '~/composables/useFormat'
+import { useScrollLock } from '~/composables/useScrollLock'
 
 const props = defineProps<{
   isOpen: boolean
@@ -106,6 +107,7 @@ const emit = defineEmits<{
   (e: 'close'): void
   (e: 'saved'): void
 }>()
+useScrollLock(() => props.isOpen)
 
 const financeStore = useFinanceStore()
 const toast = useToast()

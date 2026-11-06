@@ -193,9 +193,11 @@ import { useFinanceStore } from '~/stores/finance'
 import { useEmergencyFund } from '~/composables/useEmergencyFund'
 import { formatBRL, formatMonthBR, reaisToCentavos, centavosToReais } from '~/composables/useFormat'
 import { useToast } from '~/composables/useToast'
+import { useScrollLock } from '~/composables/useScrollLock'
 
 const props = defineProps<{ isOpen: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'saved'): void }>()
+useScrollLock(() => props.isOpen)
 
 const financeStore = useFinanceStore()
 const toast = useToast()
@@ -274,7 +276,7 @@ async function salvarPlanoGeral() {
       toast.success('Reserva de Emergência criada com sucesso!')
     }
     emit('saved')
-    await carregarHistorico()
+    closeModal()
   } catch (err: any) {
     toast.error(err.message || 'Erro ao salvar plano')
   } finally {

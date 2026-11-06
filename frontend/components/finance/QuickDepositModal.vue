@@ -128,6 +128,7 @@ import { PiggyBank, X, Check } from 'lucide-vue-next'
 import { useFinanceStore, type FuturePurchase } from '~/stores/finance'
 import { formatBRL, formatMonthBR, reaisToCentavos, centavosToReais } from '~/composables/useFormat'
 import { useToast } from '~/composables/useToast'
+import { useScrollLock } from '~/composables/useScrollLock'
 
 const props = defineProps<{
   isOpen: boolean
@@ -138,6 +139,7 @@ const emit = defineEmits<{
   (e: 'close'): void
   (e: 'saved'): void
 }>()
+useScrollLock(() => props.isOpen)
 
 const financeStore = useFinanceStore()
 const toast = useToast()

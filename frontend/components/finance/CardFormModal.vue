@@ -1,19 +1,20 @@
 <template>
-  <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4">
-    <div class="fixed inset-0 bg-color4/30 backdrop-blur-sm" @click="closeModal" />
+  <Teleport to="body">
+    <div v-if="isOpen" class="fixed inset-0 z-[60] flex items-center justify-center p-4">
+      <div class="fixed inset-0 bg-color4/40 backdrop-blur-sm cursor-pointer" @click="closeModal" />
 
-    <div class="relative bg-surface rounded-3xl shadow-2xl border border-slate-200/80 w-full max-w-md p-6 z-10 animate-in fade-in zoom-in-95 duration-200">
-      <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
-        <div class="flex items-center gap-2.5">
-          <CreditCard class="w-5 h-5 text-color4" />
-          <h3 class="text-base font-extrabold text-color4">
-            {{ isEditing ? 'Editar Cartão' : 'Novo Cartão de Crédito' }}
-          </h3>
+      <div class="relative bg-surface rounded-3xl shadow-2xl border border-slate-200/80 w-full max-w-md p-6 z-10 animate-in fade-in zoom-in-95 duration-200">
+        <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <CreditCard class="w-5 h-5 text-color4" />
+            <h3 class="text-base font-extrabold text-color4">
+              {{ isEditing ? 'Editar Cartão' : 'Novo Cartão de Crédito' }}
+            </h3>
+          </div>
+          <button type="button" @click="closeModal" class="p-1.5 rounded-full hover:bg-color1 text-slate-400 hover:text-color4 transition">
+            <X class="w-5 h-5" />
+          </button>
         </div>
-        <button @click="closeModal" class="p-1.5 rounded-full hover:bg-color1 text-slate-400 hover:text-color4 transition">
-          <X class="w-5 h-5" />
-        </button>
-      </div>
 
       <form @submit.prevent="handleSubmit" class="mt-4 space-y-3.5">
         <div>
@@ -91,14 +92,14 @@
                 type="button"
                 @click="form.corHex = cor"
                 class="w-6 h-6 rounded-full shrink-0 border-2 transition active:scale-90"
-                :class="form.corHex.toLowerCase() === cor.toLowerCase() ? 'border-color4 ring-2 ring-color2 scale-110' : 'border-white shadow-xs'"
+                :class="(form.corHex || '#030d4f').toLowerCase() === cor.toLowerCase() ? 'border-color4 ring-2 ring-color2 scale-110' : 'border-white shadow-xs'"
                 :style="{ backgroundColor: cor }"
                 :title="cor"
               />
             </div>
             <div class="relative w-7 h-7 rounded-full shrink-0 overflow-hidden border border-slate-300 shadow-xs cursor-pointer" title="Seletor livre de cor">
               <input type="color" v-model="form.corHex" class="absolute -inset-2 w-12 h-12 cursor-pointer opacity-0" />
-              <div class="w-full h-full" :style="{ backgroundColor: form.corHex }" />
+              <div class="w-full h-full" :style="{ backgroundColor: form.corHex || '#030d4f' }" />
             </div>
           </div>
         </div>
@@ -118,6 +119,7 @@
       </form>
     </div>
   </div>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
@@ -127,6 +129,7 @@ import { useFinanceStore, type CreditCard as ICreditCard } from '~/stores/financ
 import { centavosToReais, reaisToCentavos } from '~/composables/useFormat'
 import { useToast } from '~/composables/useToast'
 import { PALETA_AMPLA_CORES } from '~/composables/useColors'
+import { useScrollLock } from '~/composables/useScrollLock'
 
 const props = defineProps<{
   isOpen: boolean
@@ -134,6 +137,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ (e: 'close'): void; (e: 'saved'): void }>()
+useScrollLock(() => props.isOpen)
 
 const financeStore = useFinanceStore()
 const toast = useToast()
@@ -150,16 +154,16 @@ const form = reactive({
   corHex: '#030d4f'
 })
 
-watch(() => props.isOpen, (open) => {
+watch([() => props.isOpen, () => props.cardToEdit], ([open, card]) => {
   if (open) {
-    if (props.cardToEdit) {
+    if (card) {
       isEditing.value = true
-      form.nome = props.cardToEdit.nome
-      form.ultimosDigitos = props.cardToEdit.ultimosDigitos || ''
-      form.limiteReais = centavosToReais(props.cardToEdit.limiteCentavos)
-      form.diaFechamento = props.cardToEdit.diaFechamento
-      form.diaVencimento = props.cardToEdit.diaVencimento
-      form.corHex = props.cardToEdit.corHex || '#030d4f'
+      form.nome = card.nome || ''
+      form.ultimosDigitos = card.ultimosDigitos || ''
+      form.limiteReais = centavosToReais(card.limiteCentavos || 0)
+      form.diaFechamento = card.diaFechamento || 1
+      form.diaVencimento = card.diaVencimento || 10
+      form.corHex = card.corHex || '#030d4f'
     } else {
       isEditing.value = false
       form.nome = ''
@@ -170,7 +174,7 @@ watch(() => props.isOpen, (open) => {
       form.corHex = '#030d4f'
     }
   }
-})
+}, { immediate: true })
 
 function closeModal() {
   emit('close')
@@ -185,10 +189,10 @@ async function handleSubmit() {
     limiteCentavos: reaisToCentavos(form.limiteReais),
     diaFechamento: form.diaFechamento,
     diaVencimento: form.diaVencimento,
-    corHex: form.corHex
+    corHex: form.corHex || '#030d4f'
   }
   try {
-    if (isEditing.value && props.cardToEdit) {
+    if (isEditing.value && props.cardToEdit?.id) {
       await financeStore.updateCard(props.cardToEdit.id, payload)
       toast.success('Cartão atualizado com sucesso!')
     } else {

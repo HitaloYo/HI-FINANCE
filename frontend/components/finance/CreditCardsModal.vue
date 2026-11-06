@@ -1,33 +1,34 @@
 <template>
-  <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4">
-    <div class="fixed inset-0 bg-color4/30 backdrop-blur-sm" @click="closeModal" />
+  <Teleport to="body">
+    <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div class="fixed inset-0 bg-color4/30 backdrop-blur-sm cursor-pointer" @click="closeModal" />
 
-    <div class="relative bg-surface rounded-3xl shadow-2xl border border-slate-200/80 w-full max-w-2xl p-6 sm:p-7 z-10 animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
-      <!-- Topo -->
-      <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-color2/30 text-color4 flex items-center justify-center font-bold">
-            <CreditCard class="w-5 h-5 text-color4" />
+      <div class="relative bg-surface rounded-3xl shadow-2xl border border-slate-200/80 w-full max-w-2xl p-6 sm:p-7 z-10 animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+        <!-- Topo -->
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-color2/30 text-color4 flex items-center justify-center font-bold">
+              <CreditCard class="w-5 h-5 text-color4" />
+            </div>
+            <div>
+              <h3 class="text-lg font-extrabold text-color4">Cartões de Crédito & Faturas</h3>
+              <p class="text-xs text-slate-500">Mês de Referência: {{ formatMonthBR(financeStore.currentMonth) }}</p>
+            </div>
           </div>
-          <div>
-            <h3 class="text-lg font-extrabold text-color4">Cartões de Crédito & Faturas</h3>
-            <p class="text-xs text-slate-500">Mês de Referência: {{ formatMonthBR(financeStore.currentMonth) }}</p>
+          <div class="flex items-center gap-1.5">
+            <button type="button" @click="abrirNovoCartao" class="px-3 py-1.5 rounded-full bg-color1 hover:bg-slate-200 text-color4 text-xs font-bold transition flex items-center gap-1">
+              <Plus class="w-3.5 h-3.5" />
+              <span>Cartão</span>
+            </button>
+            <button v-if="cards.length > 0" type="button" @click="abrirNovaFatura(null)" class="px-3 py-1.5 rounded-full bg-color2 hover:bg-amber-400 text-color4 text-xs font-bold shadow-sm transition flex items-center gap-1">
+              <Calendar class="w-3.5 h-3.5" />
+              <span>Fatura</span>
+            </button>
+            <button type="button" @click="closeModal" class="p-1.5 rounded-full hover:bg-color1 text-slate-400 hover:text-color4 transition">
+              <X class="w-5 h-5" />
+            </button>
           </div>
         </div>
-        <div class="flex items-center gap-1.5">
-          <button @click="abrirNovoCartao" class="px-3 py-1.5 rounded-full bg-color1 hover:bg-slate-200 text-color4 text-xs font-bold transition flex items-center gap-1">
-            <Plus class="w-3.5 h-3.5" />
-            <span>Cartão</span>
-          </button>
-          <button v-if="cards.length > 0" @click="abrirNovaFatura(null)" class="px-3 py-1.5 rounded-full bg-color2 hover:bg-amber-400 text-color4 text-xs font-bold shadow-sm transition flex items-center gap-1">
-            <Calendar class="w-3.5 h-3.5" />
-            <span>Fatura</span>
-          </button>
-          <button @click="closeModal" class="p-1.5 rounded-full hover:bg-color1 text-slate-400 hover:text-color4 transition">
-            <X class="w-5 h-5" />
-          </button>
-        </div>
-      </div>
 
       <!-- Grid de Cartões Físicos/Virtuais -->
       <div class="mt-5 space-y-4">
@@ -61,11 +62,9 @@
                 <span>Fecha dia {{ card.diaFechamento }}</span>
                 <span>Vence dia {{ card.diaVencimento }}</span>
               </div>
-              <div class="flex items-center justify-between pt-1 border-t border-white/20">
-                <span class="text-xs font-mono tracking-widest">•••• {{ card.ultimosDigitos || '••••' }}</span>
-                <span v-if="card.limiteCentavos > 0" class="text-[11px] font-bold">
-                  Limite: {{ formatBRL(card.limiteCentavos) }}
-                </span>
+              <div class="flex items-center justify-between pt-1 border-t border-white/20 text-xs">
+                <span class="font-mono tracking-widest">•••• {{ card.ultimosDigitos || '••••' }}</span>
+                <span v-if="card.limiteCentavos > 0" class="text-[11px] font-bold">Limite: {{ formatBRL(card.limiteCentavos) }}</span>
               </div>
             </div>
           </div>
@@ -74,9 +73,7 @@
         <div v-else class="text-center py-8 rounded-2xl bg-color1/30 border border-dashed border-slate-200">
           <CreditCard class="w-8 h-8 text-slate-300 mx-auto mb-2" />
           <p class="text-xs font-semibold text-slate-500">Nenhum cartão cadastrado ainda.</p>
-          <button @click="abrirNovoCartao" class="mt-2 text-xs font-bold text-color4 underline hover:text-amber-600">
-            Cadastrar primeiro cartão
-          </button>
+          <button type="button" @click="abrirNovoCartao" class="mt-2 text-xs font-bold text-color4 underline hover:text-amber-600">Cadastrar primeiro cartão</button>
         </div>
 
         <!-- Seção: Faturas do Mês Selecionado -->
@@ -111,27 +108,16 @@
                   <h5 class="text-xs font-extrabold text-color4" :class="{ 'line-through text-slate-400': inv.paga }">
                     {{ getCardNome(inv.cardId) }}
                   </h5>
-                  <p class="text-[10px] text-slate-400">
-                    Fecha {{ formatDateBR(inv.dataFechamento) }} • Vence {{ formatDateBR(inv.dataVencimento) }}
-                  </p>
+                  <p class="text-[10px] text-slate-400">Fecha {{ formatDateBR(inv.dataFechamento) }} • Vence {{ formatDateBR(inv.dataVencimento) }}</p>
                 </div>
               </div>
-
               <div class="flex items-center gap-2">
-                <span class="text-xs font-black" :class="inv.paga ? 'text-slate-400' : 'text-color3'">
-                  {{ formatBRL(inv.valorCentavos) }}
-                </span>
-                <button
-                  type="button"
-                  @click.stop="confirmarExclusao('fatura', inv.id, `Fatura ${getCardNome(inv.cardId)}`)"
-                  class="p-1 text-slate-400 hover:text-color3 transition"
-                  title="Excluir fatura"
-                >
+                <span class="text-xs font-black" :class="inv.paga ? 'text-slate-400' : 'text-color3'">{{ formatBRL(inv.valorCentavos) }}</span>
+                <button type="button" @click.stop="confirmarExclusao('fatura', inv.id, `Fatura ${getCardNome(inv.cardId)}`)" class="p-1 text-slate-400 hover:text-color3 transition" title="Excluir fatura">
                   <Trash2 class="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
-
             <div v-if="todasFaturasMes.length === 0" class="text-center py-6 text-xs text-slate-400">
               Nenhuma fatura lançada para {{ formatMonthBR(financeStore.currentMonth) }}.
             </div>
@@ -140,39 +126,32 @@
       </div>
     </div>
 
-    <!-- Modal In-App de Confirmação de Exclusão com Teleport -->
-    <Teleport to="body">
+      <!-- Modal de Confirmação de Exclusão -->
       <div v-if="itemParaExcluir" class="fixed inset-0 z-[70] flex items-center justify-center p-4">
-        <div class="fixed inset-0 bg-color4/40 backdrop-blur-sm" @click="itemParaExcluir = null" />
+        <div class="fixed inset-0 bg-color4/40 backdrop-blur-sm cursor-pointer" @click="itemParaExcluir = null" />
         <div class="relative bg-surface rounded-3xl shadow-2xl border border-slate-200/80 w-full max-w-sm p-6 z-10 animate-in fade-in zoom-in-95 duration-200">
           <div class="flex items-center gap-3 mb-3">
-            <div class="w-10 h-10 rounded-2xl bg-red-100 text-color3 flex items-center justify-center">
-              <Trash2 class="w-5 h-5 text-color3" />
-            </div>
+            <div class="w-10 h-10 rounded-2xl bg-red-100 text-color3 flex items-center justify-center"><Trash2 class="w-5 h-5 text-color3" /></div>
             <div>
               <h4 class="text-sm font-extrabold text-color4">Excluir {{ itemParaExcluir.tipo === 'cartao' ? 'Cartão' : 'Fatura' }}</h4>
               <p class="text-xs text-slate-500">Esta ação não pode ser desfeita.</p>
             </div>
           </div>
-          <p class="text-xs text-slate-600 mb-4">
-            Deseja realmente excluir <strong>{{ itemParaExcluir.nome }}</strong>?
-          </p>
+          <p class="text-xs text-slate-600 mb-4">Deseja realmente excluir <strong>{{ itemParaExcluir.nome }}</strong>?</p>
           <div class="flex items-center justify-end gap-2">
-            <button type="button" @click="itemParaExcluir = null" class="px-4 py-2 rounded-full text-xs font-semibold text-slate-500 hover:bg-color1 transition">
-              Cancelar
-            </button>
+            <button type="button" @click="itemParaExcluir = null" class="px-4 py-2 rounded-full text-xs font-semibold text-slate-500 hover:bg-color1 transition">Cancelar</button>
             <button type="button" @click="executarExclusaoItem" :disabled="excluindo" class="px-4 py-2 bg-color3 hover:bg-red-700 text-white rounded-full text-xs font-bold shadow-sm transition active:scale-95 disabled:opacity-50">
               {{ excluindo ? 'Excluindo...' : 'Sim, Excluir' }}
             </button>
           </div>
         </div>
       </div>
-    </Teleport>
 
-    <!-- Submodais de Cartão e Fatura -->
-    <CardFormModal :is-open="isCardFormOpen" :card-to-edit="cardToEdit" @close="isCardFormOpen = false" @saved="carregarDados" />
-    <InvoiceFormModal :is-open="isInvoiceFormOpen" :cards="cards" :preselected-card-id="cardPreselecionadoId" @close="isInvoiceFormOpen = false" @saved="carregarDados" />
-  </div>
+      <!-- Submodais de Cartão e Fatura -->
+      <CardFormModal :is-open="isCardFormOpen" :card-to-edit="cardToEdit" @close="fecharCardForm" @saved="onCardSalvo" />
+      <InvoiceFormModal :is-open="isInvoiceFormOpen" :cards="cards" :preselected-card-id="cardPreselecionadoId" @close="isInvoiceFormOpen = false" @saved="carregarDados" />
+    </div>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
@@ -181,11 +160,13 @@ import { CreditCard, Calendar, Plus, X, Edit3, Trash2, Check } from 'lucide-vue-
 import { useFinanceStore, type CreditCard as ICreditCard, type CreditCardInvoice } from '~/stores/finance'
 import { formatBRL, formatMonthBR, formatDateBR } from '~/composables/useFormat'
 import { useToast } from '~/composables/useToast'
+import { useScrollLock } from '~/composables/useScrollLock'
 import CardFormModal from '~/components/finance/CardFormModal.vue'
 import InvoiceFormModal from '~/components/finance/InvoiceFormModal.vue'
 
 const props = defineProps<{ isOpen: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void }>()
+useScrollLock(() => props.isOpen)
 
 const financeStore = useFinanceStore()
 const toast = useToast()
@@ -227,6 +208,9 @@ watch(() => props.isOpen, async (open) => {
 })
 
 function closeModal() {
+  fecharCardForm()
+  isInvoiceFormOpen.value = false
+  itemParaExcluir.value = null
   emit('close')
 }
 
@@ -236,8 +220,18 @@ function abrirNovoCartao() {
 }
 
 function editarCartao(card: ICreditCard) {
-  cardToEdit.value = card
+  cardToEdit.value = { ...card }
   isCardFormOpen.value = true
+}
+
+function fecharCardForm() {
+  isCardFormOpen.value = false
+  cardToEdit.value = null
+}
+
+async function onCardSalvo() {
+  await carregarDados()
+  fecharCardForm()
 }
 
 const itemParaExcluir = ref<{ tipo: 'cartao' | 'fatura', id: number, nome: string } | null>(null)
