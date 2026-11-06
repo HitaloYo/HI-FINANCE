@@ -195,6 +195,9 @@ watch(() => props.isOpen, async (open) => {
   if (open) await carregarDados()
 })
 
+const itemParaExcluir = ref<{ tipo: 'cartao' | 'fatura', id: number, nome: string } | null>(null)
+const excluindo = ref(false)
+
 function closeModal() {
   fecharCardForm()
   isInvoiceFormOpen.value = false
@@ -212,9 +215,6 @@ async function onCardSalvo() {
   await carregarDados()
   fecharCardForm()
 }
-
-const itemParaExcluir = ref<{ tipo: 'cartao' | 'fatura', id: number, nome: string } | null>(null)
-const excluindo = ref(false)
 
 async function executarExclusaoItem() {
   if (!itemParaExcluir.value) return

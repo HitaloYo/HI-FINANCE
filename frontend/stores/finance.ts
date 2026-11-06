@@ -240,6 +240,11 @@ export const useFinanceStore = defineStore('finance', {
       await useApi().del(`/api/finance/invoices/${id}`)
       await this.fetchSummaryOnly()
     },
+    async fetchConfig() {
+      const cfg = await useApi().get<FinanceConfig>('/api/finance/config')
+      this.config = cfg
+      return cfg
+    },
     async updateConfig(data: Partial<FinanceConfig>) {
       const res = await useApi().put<FinanceConfig>('/api/finance/config', data)
       this.config = res

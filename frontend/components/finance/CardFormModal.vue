@@ -87,13 +87,13 @@
             <div class="flex-1 flex items-center gap-1.5 overflow-x-auto py-1 scrollbar-thin">
               <button
                 v-for="cor in PALETA_AMPLA_CORES"
-                :key="cor"
+                :key="cor.hex"
                 type="button"
-                @click="form.corHex = cor"
+                @click="form.corHex = cor.hex"
                 class="w-6 h-6 rounded-full shrink-0 border-2 transition active:scale-90"
-                :class="(form.corHex || '#030d4f').toLowerCase() === cor.toLowerCase() ? 'border-color4 ring-2 ring-color2 scale-110' : 'border-white shadow-xs'"
-                :style="{ backgroundColor: cor }"
-                :title="cor"
+                :class="(form.corHex || '#030d4f').toLowerCase() === cor.hex.toLowerCase() ? 'border-color4 ring-2 ring-color2 scale-110' : 'border-white shadow-xs'"
+                :style="{ backgroundColor: cor.hex }"
+                :title="cor.nome"
               />
             </div>
             <div class="relative w-7 h-7 rounded-full shrink-0 overflow-hidden border border-slate-300 shadow-xs cursor-pointer" title="Seletor livre de cor">
