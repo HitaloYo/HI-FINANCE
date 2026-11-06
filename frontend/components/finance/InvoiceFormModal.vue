@@ -1,20 +1,19 @@
 <template>
-  <Teleport to="body">
-    <div v-if="isOpen" class="fixed inset-0 z-[60] flex items-center justify-center p-4">
-      <div class="fixed inset-0 bg-color4/40 backdrop-blur-sm cursor-pointer" @click="closeModal" />
+  <div v-if="isOpen" class="fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <div class="fixed inset-0 bg-color4/40 backdrop-blur-sm cursor-pointer" @click="closeModal" />
 
-      <div class="relative bg-surface rounded-3xl shadow-2xl border border-slate-200/80 w-full max-w-md p-6 z-10 animate-in fade-in zoom-in-95 duration-200">
-        <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
-          <div class="flex items-center gap-2.5">
-            <Calendar class="w-5 h-5 text-color4" />
-            <h3 class="text-base font-extrabold text-color4">
-              Lançar Fatura de Cartão
-            </h3>
-          </div>
-          <button type="button" @click="closeModal" class="p-1.5 rounded-full hover:bg-color1 text-slate-400 hover:text-color4 transition">
-            <X class="w-5 h-5" />
-          </button>
+    <div class="relative bg-surface rounded-3xl shadow-2xl border border-slate-200/80 w-full max-w-md p-6 z-10 animate-in fade-in zoom-in-95 duration-200">
+      <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <Calendar class="w-5 h-5 text-color4" />
+          <h3 class="text-base font-extrabold text-color4">
+            Lançar Fatura de Cartão
+          </h3>
         </div>
+        <button type="button" @click="closeModal" class="p-1.5 rounded-full hover:bg-color1 text-slate-400 hover:text-color4 transition">
+          <X class="w-5 h-5" />
+        </button>
+      </div>
 
       <form @submit.prevent="handleSubmit" class="mt-4 space-y-3.5">
         <div>
@@ -110,7 +109,6 @@
       </form>
     </div>
   </div>
-  </Teleport>
 </template>
 
 <script setup lang="ts">
