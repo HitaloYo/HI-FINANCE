@@ -198,3 +198,32 @@ func TestFluxoCompleto(t *testing.T) {
 		t.Errorf("desfazer deixou lançamentos: despesas=%d rendas=%d", despesas, rendas)
 	}
 }
+
+func TestMesEscolhidoFiltraLinhas(t *testing.T) {
+	db := novoBanco(t)
+	csv := "Data,Valor,Identificador,Descrição\n" +
+		"28/02/2026,-10.00,f1,Compra no débito - PADARIA EXEMPLO\n" +
+		"02/03/2026,-20.00,m1,Compra no débito - PADARIA EXEMPLO\n" +
+		"03/03/2026,-30.00,m2,Compra no débito - FARMACIA EXEMPLO\n"
+
+	if _, err := Importar(db, "x.csv", []byte(csv), "2026-04"); err == nil {
+		t.Fatal("esperava erro para mês sem movimentações")
+	}
+
+	imp, err := Importar(db, "x.csv", []byte(csv), "2026-03")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(imp.Transacoes) != 2 || imp.QtdForaDoMes != 1 || imp.MesReferencia != "2026-03" {
+		t.Fatalf("esperava 2 linhas de março e 1 fora do mês, veio %d/%d/%s", len(imp.Transacoes), imp.QtdForaDoMes, imp.MesReferencia)
+	}
+
+	// A linha de fevereiro continua disponível para o mês dela.
+	fev, err := Importar(db, "x.csv", []byte(csv), "2026-02")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(fev.Transacoes) != 1 || fev.Transacoes[0].ValorCentavos != -1000 {
+		t.Fatalf("esperava só a linha de fevereiro, veio %+v", fev.Transacoes)
+	}
+}

@@ -36,7 +36,22 @@ func Importar(db *gorm.DB, nomeArquivo string, dados []byte, mesInformado string
 		ConteudoOriginal:   string(dados),
 	}
 	if len(mesInformado) == 7 {
+		// Mês escolhido pelo usuário: só entram as movimentações desse mês.
+		// As demais ficam de fora sem serem marcadas, e podem ser importadas no mês delas.
 		imp.MesReferencia = mesInformado
+		var doMes []Transacao
+		for _, t := range ext.Transacoes {
+			if strings.HasPrefix(t.Data, mesInformado) {
+				doMes = append(doMes, t)
+			} else {
+				imp.QtdForaDoMes++
+			}
+		}
+		if len(doMes) == 0 {
+			return nil, fmt.Errorf("o arquivo não tem movimentações em %s/%s (ele vai de %s a %s)",
+				mesInformado[5:7], mesInformado[:4], dataBR(ext.PeriodoInicio), dataBR(ext.PeriodoFim))
+		}
+		ext.Transacoes = doMes
 	}
 
 	// Duplicidade: mesma conta + mesma chave (FITID/Identificador ou hash).

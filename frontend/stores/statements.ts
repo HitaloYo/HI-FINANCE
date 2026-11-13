@@ -35,6 +35,7 @@ export interface StatementImport {
   totalEntradasCentavos: number
   totalSaidasCentavos: number
   qtdDuplicadas: number
+  qtdForaDoMes?: number
   status: 'revisao' | 'aplicado'
   createdAt: string
   transacoes?: StatementLine[]

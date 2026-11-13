@@ -14,6 +14,7 @@
           <p class="text-sm text-slate-500">
             {{ imp.nomeArquivo }} · {{ periodo }}
             <span v-if="imp.qtdDuplicadas"> · {{ imp.qtdDuplicadas }} já importada{{ imp.qtdDuplicadas > 1 ? 's' : '' }} antes (puladas)</span>
+            <span v-if="imp.qtdForaDoMes"> · {{ imp.qtdForaDoMes }} de outros meses (fora)</span>
           </p>
         </div>
         <div class="flex gap-2">
