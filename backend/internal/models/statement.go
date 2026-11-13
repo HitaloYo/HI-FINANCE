@@ -17,7 +17,7 @@ type StatementImport struct {
 	TotalEntradas      int64                  `gorm:"default:0;not null" json:"totalEntradasCentavos"`
 	TotalSaidas        int64                  `gorm:"default:0;not null" json:"totalSaidasCentavos"`
 	QtdDuplicadas      int                    `gorm:"default:0;not null" json:"qtdDuplicadas"`
-	QtdForaDoMes       int                    `gorm:"default:0;not null" json:"qtdForaDoMes"` // linhas de outros meses deixadas de fora
+	QtdForaDoMes       int                    `gorm:"default:0;not null" json:"qtdForaDoMes"`           // linhas de outros meses deixadas de fora
 	Status             string                 `gorm:"size:20;not null;default:'revisao'" json:"status"` // revisao | aplicado
 	ConteudoOriginal   string                 `gorm:"type:text" json:"-"`
 	CreatedAt          time.Time              `json:"createdAt"`

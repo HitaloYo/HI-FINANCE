@@ -21,6 +21,7 @@ func main() {
 	app := fiber.New(fiber.Config{
 		AppName:      "Hi-Finance API v1.0",
 		ServerHeader: "Hi-Finance-Fiber",
+		BodyLimit:    64 * 1024 * 1024, // importação em lote envia vários arquivos de uma vez
 		ErrorHandler: func(c *fiber.Ctx, err error) error {
 			code := fiber.StatusInternalServerError
 			if e, ok := err.(*fiber.Error); ok {
@@ -130,6 +131,12 @@ func main() {
 	fin.Post("/statements/:id/apply", statementHandler.Apply)
 	fin.Delete("/statements/:id", statementHandler.Delete)
 	fin.Patch("/statements/lines/:lineId", statementHandler.UpdateLine)
+
+	// Importação em lote (extratos e faturas) e faturas importadas
+	fin.Post("/imports", statementHandler.ImportBatch)
+	fin.Get("/invoices", statementHandler.ListInvoices)
+	fin.Get("/invoices/:id", statementHandler.GetInvoice)
+	fin.Patch("/invoice-items/:id", statementHandler.UpdateInvoiceItem)
 
 	// Configurações e Categorias
 	fin.Get("/config", financeHandler.GetConfig)

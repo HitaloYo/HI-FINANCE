@@ -110,6 +110,7 @@ type contexto struct {
 	rendas       []models.Income
 	despesaUsada map[uint]bool
 	rendaUsada   map[uint]bool
+	vencFaturas  []string // vencimentos das faturas importadas de arquivo
 }
 
 func novoContexto(db *gorm.DB) *contexto {
@@ -135,6 +136,7 @@ func novoContexto(db *gorm.DB) *contexto {
 	limite := time.Now().AddDate(-1, 0, 0).Format("2006-01")
 	db.Where("mes_referencia >= ? AND (metodo_carteira = ? OR metodo_carteira = '')", limite, "Livre").Find(&c.despesas)
 	db.Where("mes_referencia >= ?", limite).Find(&c.rendas)
+	db.Model(&models.CreditCardInvoice{}).Where("nome_arquivo <> ''").Pluck("data_vencimento", &c.vencFaturas)
 	return c
 }
 
@@ -199,6 +201,14 @@ func (c *contexto) sugerir(t Transacao, conta string) models.StatementTransactio
 		l.Categoria, l.Motivo = SugerirCategoria(d, t.Descricao)
 		if d.Natureza == "fatura" {
 			l.Motivo = "pagamento de fatura sem fatura cadastrada de mesmo valor"
+			// Com a fatura importada, os gastos já estão contados nela: o pagamento não é um gasto novo.
+			for _, v := range c.vencFaturas {
+				if diasEntre(v, t.Data) <= 20 {
+					l.Acao = models.AcaoIgnorar
+					l.Motivo = "pagamento de fatura; as compras já estão na fatura importada"
+					break
+				}
+			}
 		}
 	} else {
 		l.Acao = models.AcaoRenda
@@ -237,10 +247,14 @@ func (c *contexto) acharDespesa(t Transacao, d Descricao) *models.Expense {
 			continue
 		}
 		pontos := -dist
+		faturaCartao := d.Natureza == "fatura" && e.Categoria == CatFatura
+		if faturaCartao {
+			pontos += 30
+		}
 		if !e.Quitada {
 			pontos += 20
-		} else if dist > 1 {
-			continue // já paga: só consideramos se foi lançada na mesma data
+		} else if dist > 1 && !faturaCartao {
+			continue // já paga: só consideramos se foi lançada na mesma data (ou se é a fatura do cartão)
 		}
 		if pareceMesmoNome(e.Descricao, d.Contraparte+" "+t.Descricao) {
 			pontos += 15
@@ -402,6 +416,8 @@ func Desfazer(db *gorm.DB, importID uint) error {
 			switch {
 			case l.Criado && l.ExpenseID != nil:
 				tx.Delete(&models.Expense{}, *l.ExpenseID)
+				tx.Model(&models.CreditCardInvoice{}).Where("expense_id = ?", *l.ExpenseID).
+					Updates(map[string]any{"expense_id": nil, "paga": false})
 			case l.Criado && l.IncomeID != nil:
 				tx.Delete(&models.Income{}, *l.IncomeID)
 			case l.ExpenseID != nil:

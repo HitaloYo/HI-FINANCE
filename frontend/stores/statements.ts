@@ -49,9 +49,48 @@ export interface StatementRule {
   carteira: string
 }
 
+export interface ResultadoLote {
+  arquivo: string
+  tipo: 'extrato' | 'fatura' | ''
+  status: 'revisao' | 'aplicado' | 'importada' | 'atualizada' | 'repetido' | 'erro'
+  mes: string
+  mensagem: string
+  quantidade: number
+  valorCentavos: number
+  importId?: number
+  invoiceId?: number
+  cardId?: number
+}
+
+export interface InvoiceItem {
+  id: number
+  invoiceId: number
+  data: string
+  descricao: string
+  parcela: string
+  valorCentavos: number
+  categoria: string
+}
+
+export interface ImportedInvoice {
+  id: number
+  cardId: number
+  card?: { id: number; nome: string; corHex?: string }
+  mesReferencia: string
+  valorCentavos: number
+  dataFechamento: string
+  dataVencimento: string
+  paga: boolean
+  nomeArquivo: string
+  qtdItens: number
+  expenseId?: number | null
+  itens?: InvoiceItem[]
+}
+
 export const useStatementsStore = defineStore('statements', {
   state: () => ({
     imports: [] as StatementImport[],
+    invoices: [] as ImportedInvoice[],
     loading: false
   }),
   actions: {
@@ -87,6 +126,25 @@ export const useStatementsStore = defineStore('statements', {
     async remove(id: number) {
       await useApi().del(`/api/finance/statements/${id}`)
       await this.fetchAll()
+    },
+    async fetchInvoices() {
+      this.invoices = (await useApi().get<ImportedInvoice[] | null>('/api/finance/invoices')) || []
+    },
+    async importarLote(arquivos: File[], aplicar: boolean) {
+      const fd = new FormData()
+      for (const a of arquivos) fd.append('arquivos', a)
+      fd.append('aplicar', String(aplicar))
+      const res = (await useApi().post<ResultadoLote[] | null>('/api/finance/imports', fd)) || []
+      await Promise.all([this.fetchAll(), this.fetchInvoices()])
+      return res
+    },
+    async getInvoice(id: number) {
+      const f = await useApi().get<ImportedInvoice>(`/api/finance/invoices/${id}`)
+      f.itens = f.itens || []
+      return f
+    },
+    async updateInvoiceItem(id: number, categoria: string, lembrar: boolean) {
+      return await useApi().patch<InvoiceItem>(`/api/finance/invoice-items/${id}`, { categoria, lembrar })
     },
     async fetchRules() {
       return (await useApi().get<StatementRule[] | null>('/api/finance/statements/rules')) || []

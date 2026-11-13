@@ -66,7 +66,7 @@
       <FinUiVazio v-else titulo="Nenhum lançamento encontrado" :texto="filtrando ? 'Tente outros filtros.' : 'Adicione uma despesa, uma receita ou importe o extrato do banco.'">
         <template v-if="!filtrando">
           <button type="button" class="btn-sec" @click="ui.abrir('despesa')">Nova despesa</button>
-          <NuxtLink to="/financeiro/extratos" class="btn">Importar extrato</NuxtLink>
+          <NuxtLink to="/financeiro/extratos" class="btn">Importar extratos e faturas</NuxtLink>
         </template>
       </FinUiVazio>
     </div>

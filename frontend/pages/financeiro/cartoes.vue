@@ -57,10 +57,35 @@
               </span>
             </div>
             <p v-if="fatura(c)!.observacao" class="mt-1 text-xs text-slate-500">{{ fatura(c)!.observacao }}</p>
+            <p v-if="fatura(c)!.nomeArquivo" class="mt-1 text-xs text-slate-500">
+              Importada de {{ fatura(c)!.nomeArquivo }} · vence {{ dataBR(fatura(c)!.dataVencimento) }}
+            </p>
             <div class="mt-3 flex gap-2">
               <button type="button" class="btn-sec h-8 flex-1" @click="alternarPaga(c)">{{ fatura(c)!.paga ? 'Marcar como não paga' : 'Paguei' }}</button>
               <button type="button" class="btn-sec h-8" @click="ui.abrir('fatura', { cartao: c, fatura: fatura(c), aoSalvar: carregar })">Editar</button>
             </div>
+
+            <template v-if="fatura(c)!.qtdItens">
+              <button type="button" class="mt-3 flex w-full items-center justify-between text-sm text-brand hover:underline" :aria-expanded="!!compras[fatura(c)!.id]" @click="alternarCompras(fatura(c)!.id)">
+                <span>{{ compras[fatura(c)!.id] ? 'Esconder compras' : `Ver ${fatura(c)!.qtdItens} compras` }}</span>
+                <ChevronDown class="w-4 h-4 transition-transform" :class="compras[fatura(c)!.id] ? 'rotate-180' : ''" />
+              </button>
+              <ul v-if="compras[fatura(c)!.id]" class="mt-2 -mx-4 divide-y divide-slate-100 border-t border-slate-100">
+                <li v-for="it in compras[fatura(c)!.id]" :key="it.id" class="px-4 py-2">
+                  <div class="flex items-baseline justify-between gap-2 text-sm">
+                    <span class="min-w-0 truncate">{{ it.descricao }}<span v-if="it.parcela" class="text-slate-500"> · {{ it.parcela }}</span></span>
+                    <FinUiValor :centavos="it.valorCentavos" class="shrink-0" :class="it.valorCentavos < 0 ? 'text-emerald-700' : ''" />
+                  </div>
+                  <div class="mt-1 flex items-center gap-2">
+                    <span class="text-xs text-slate-500 tabular-nums w-10 shrink-0">{{ diaMes(it.data) }}</span>
+                    <select class="campo h-7 py-0 text-xs" :value="it.categoria" :aria-label="`Categoria de ${it.descricao}`" @change="mudarCategoria(fatura(c)!.id, it, ($event.target as HTMLSelectElement).value)">
+                      <option v-for="cat in categoriasPara(it.categoria)" :key="cat" :value="cat">{{ formatCategoriaLabel(cat) }}</option>
+                    </select>
+                  </div>
+                </li>
+              </ul>
+              <p v-if="compras[fatura(c)!.id]" class="mt-2 text-xs text-slate-500">A categoria escolhida vale também para compras iguais e para as próximas faturas.</p>
+            </template>
           </template>
           <div v-else class="flex items-center justify-between gap-3">
             <p class="text-sm text-slate-500">Sem fatura lançada em {{ mesCurto(fin.currentMonth) }}.</p>
@@ -85,12 +110,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import { Pencil, Plus } from 'lucide-vue-next'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { ChevronDown, Pencil, Plus } from 'lucide-vue-next'
+import { useStatementsStore, type InvoiceItem } from '~/stores/statements'
+import { formatCategoriaLabel } from '~/utils/categoriaLabel'
 import { useFinanceStore, type CreditCard } from '~/stores/finance'
 import { useFinUI } from '~/composables/useFinUI'
 import { useToast } from '~/composables/useToast'
-import { mesCurto, nomeMes, textoVencimento } from '~/utils/datas'
+import { dataBR, diaMes, mesCurto, nomeMes, textoVencimento } from '~/utils/datas'
 
 definePageMeta({ layout: 'financas' })
 
@@ -105,6 +132,36 @@ const fatura = (c: CreditCard) => c.invoices?.[0] || null
 const totalFaturas = computed(() => cartoes.value.reduce((t, c) => t + (fatura(c)?.valorCentavos || 0), 0))
 const totalAberto = computed(() => cartoes.value.reduce((t, c) => t + (fatura(c) && !fatura(c)!.paga ? fatura(c)!.valorCentavos : 0), 0))
 const limiteTotal = computed(() => cartoes.value.reduce((t, c) => t + (c.limiteCentavos || 0), 0))
+
+const st = useStatementsStore()
+const compras = reactive<Record<number, InvoiceItem[] | undefined>>({})
+
+async function alternarCompras(id: number) {
+  if (compras[id]) {
+    delete compras[id]
+    return
+  }
+  try {
+    compras[id] = (await st.getInvoice(id)).itens || []
+  } catch (e: any) {
+    toast.error(e?.message || 'Erro ao carregar as compras')
+  }
+}
+function categoriasPara(atual: string) {
+  const nomes = fin.categories.map(c => c.nome)
+  if (atual && !nomes.includes(atual)) nomes.unshift(atual)
+  return nomes
+}
+async function mudarCategoria(faturaId: number, it: InvoiceItem, categoria: string) {
+  try {
+    await st.updateInvoiceItem(it.id, categoria, true)
+    // Compras iguais (mesma descrição) também mudaram.
+    for (const x of compras[faturaId] || []) if (x.descricao === it.descricao) x.categoria = categoria
+    await fin.fetchSummaryOnly()
+  } catch (e: any) {
+    toast.error(e?.message || 'Erro ao trocar a categoria')
+  }
+}
 
 async function carregar() {
   carregando.value = true
@@ -130,6 +187,12 @@ async function alternarPaga(c: CreditCard) {
   }
 }
 
-watch(() => fin.currentMonth, carregar)
-onMounted(carregar)
+watch(() => fin.currentMonth, () => {
+  for (const k of Object.keys(compras)) delete compras[Number(k)]
+  carregar()
+})
+onMounted(() => {
+  carregar()
+  if (!fin.categories.length) fin.fetchCategories()
+})
 </script>

@@ -123,7 +123,7 @@ var regrasCategoria = []struct {
 	categoria string
 	termos    []string
 }{
-	{CatAssinaturas, []string{"netflix", "spotify", "amazon prime", "primevideo", "prime video", "disney*", "hbo*", "max.com", "youtube*", "apple.com", "apple com", "google one", "google storage", "deezer", "globoplay", "paramount*", "crunchyroll", "claude.ai", "anthropic", "openai", "chatgpt", "microsoft*", "xbox", "playstation plus", "icloud"}},
+	{CatAssinaturas, []string{"netflix", "spotify", "amazon prime", "primevideo", "prime video", "disney*", "hbo*", "max.com", "youtube*", "apple.com", "apple com", "google one", "google storage", "deezer", "globoplay", "paramount*", "crunchyroll", "claude.ai", "claude", "anthropic", "dl google", "google play", "openai", "chatgpt", "microsoft*", "xbox", "playstation plus", "icloud"}},
 	{CatContas, []string{"enel", "cemig", "copel", "light", "sabesp", "cagece", "embasa", "compesa", "cedae", "coelba", "celpe", "cosern", "equatorial", "neoenergia", "energisa", "naturgy", "comgas", "claro", "vivo", "tim", "oi", "net servicos", "internet", "aluguel", "condominio", "iptu", "ipva", "seguro*", "brisanet", "desktop"}},
 	{CatAlimentacao, []string{"ifood", "rappi", "supermerc*", "mercadinho", "atacad*", "assai", "carrefour", "extra", "pao de acucar", "padari*", "paodahora", "panific*", "restaurante*", "lanchonete*", "lanches", "burger*", "mcdonald*", "mc donalds", "bk", "pizza*", "acougue", "hortifruti", "sorvete*", "cafe*", "cafeteria", "bar e restaurante", "food*", "delivery"}},
 	{CatTransporte, []string{"uber*", "99app", "99 tecnologia", "99pop", "cabify", "posto*", "combustive*", "shell", "ipiranga", "petrobras", "br mania", "estacionamento", "estapar", "metro", "cptm", "onibus", "sem parar", "veloe", "conectcar", "pedagio", "recarga bilhete", "top bilhete"}},
@@ -147,6 +147,8 @@ func SugerirCategoria(d Descricao, bruta string) (string, string) {
 		return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '.' || r == '&')
 	})
 	juntado := " " + strings.Join(tokens, " ") + " "
+	// "Netflix.Com" também precisa casar com "netflix".
+	juntado += strings.ReplaceAll(juntado, ".", " ") + " "
 
 	// "Mercado Pago" é intermediador de pagamento, não mercado.
 	juntado = strings.ReplaceAll(juntado, " mercado pago ", " ")

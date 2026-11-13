@@ -107,6 +107,7 @@ func (h *FinanceHandler) DeleteCard(c *fiber.Ctx) error {
 		if inv.ExpenseID != nil {
 			_ = h.db.Delete(&models.Expense{}, *inv.ExpenseID)
 		}
+		_ = h.db.Where("invoice_id = ?", inv.ID).Delete(&models.CreditCardInvoiceItem{})
 	}
 	_ = h.db.Where("card_id = ?", id).Delete(&models.CreditCardInvoice{})
 
@@ -271,6 +272,7 @@ func (h *FinanceHandler) DeleteInvoice(c *fiber.Ctx) error {
 	if invoice.ExpenseID != nil {
 		_ = h.db.Delete(&models.Expense{}, *invoice.ExpenseID)
 	}
+	_ = h.db.Where("invoice_id = ?", invoice.ID).Delete(&models.CreditCardInvoiceItem{})
 
 	if err := h.db.Delete(&invoice).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Erro ao excluir fatura"})

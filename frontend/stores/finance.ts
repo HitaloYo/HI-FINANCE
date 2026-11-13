@@ -81,6 +81,8 @@ export interface CreditCardInvoice {
   paga: boolean
   observacao?: string
   expenseId?: number
+  nomeArquivo?: string
+  qtdItens?: number
 }
 
 export interface FinanceConfig {

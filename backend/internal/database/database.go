@@ -46,6 +46,7 @@ func InitDB(dbPath string) *gorm.DB {
 		&models.GoalDeposit{},
 		&models.CreditCard{},
 		&models.CreditCardInvoice{},
+		&models.CreditCardInvoiceItem{},
 		&models.FinanceConfig{},
 		&models.ExpenseCategory{},
 		&models.Account{},

@@ -189,7 +189,7 @@ async function excluirCategoria(c: ExpenseCategory) {
 const regras = ref<StatementRule[]>([])
 const naturezas: Record<string, string> = {
   pix_enviado: 'Pix para', pix_recebido: 'Pix de', transf_enviada: 'Transferência para', transf_recebida: 'Transferência de',
-  compra_debito: 'Compra em', boleto: 'Boleto de', debito_conta: 'Débito de', fatura: 'Fatura', outros: ''
+  compra_debito: 'Compra em', cartao: 'Cartão:', boleto: 'Boleto de', debito_conta: 'Débito de', fatura: 'Fatura', outros: ''
 }
 function nomeRegra(padrao: string) {
   const i = padrao.indexOf(':')

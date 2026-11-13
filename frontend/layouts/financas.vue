@@ -91,7 +91,7 @@ const navegacao = [
   { nome: 'Resumo', to: '/financeiro', icone: LayoutGrid },
   { nome: 'Lançamentos', to: '/financeiro/lancamentos', icone: List },
   { nome: 'Contas a pagar', to: '/financeiro/contas', icone: CalendarClock },
-  { nome: 'Extratos', to: '/financeiro/extratos', icone: FileUp },
+  { nome: 'Importar', to: '/financeiro/extratos', icone: FileUp },
   { nome: 'Cartões', to: '/financeiro/cartoes', icone: CreditCard },
   { nome: 'Metas', to: '/financeiro/metas', icone: Target },
   { nome: 'Ajustes', to: '/financeiro/ajustes', icone: Settings }
@@ -101,7 +101,7 @@ const opcoesNovo = [
   { nome: 'Despesa', desc: 'Conta, compra ou assinatura', acao: 'despesa' },
   { nome: 'Receita', desc: 'Salário, vale ou entrada extra', acao: 'receita' },
   { nome: 'Compra parcelada ou dividida', desc: 'Em até 12x e/ou rachada com outras pessoas', acao: 'compra' },
-  { nome: 'Importar extrato', desc: 'Arquivo OFX ou CSV do banco', acao: 'extrato' }
+  { nome: 'Importar extratos e faturas', desc: 'Arquivos OFX ou CSV, vários de uma vez', acao: 'extrato' }
 ] as const
 
 function ativo(to: string) {
