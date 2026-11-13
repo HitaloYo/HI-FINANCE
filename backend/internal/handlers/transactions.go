@@ -155,9 +155,13 @@ func (h *TransactionHandler) BatchCreateTransactions(c *fiber.Ctx) error {
 			if metodoCarteira == "" {
 				metodoCarteira = "Livre"
 			}
+			categoria := "Gastos Avulsos / Compras"
+			if len(req.Itens) > 0 && req.Itens[0].Categoria != "" {
+				categoria = req.Itens[0].Categoria
+			}
 			if err := tx.Create(&models.Expense{
 				Descricao:             descParcela,
-				Categoria:             "CompraItem",
+				Categoria:             categoria,
 				Quantidade:            1,
 				ValorUnitarioCentavos: valorParcelaUsuario,
 				ValorTotalCentavos:    valorParcelaUsuario,

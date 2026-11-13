@@ -18,7 +18,7 @@ export const useReceiptStore = defineStore('receipts', {
   actions: {
     async fetchDebtors() {
       try {
-        const list = await useApi().get<DebtorAccount[]>('/api/accounts/debtors')
+        const list = (await useApi().get<DebtorAccount[] | null>('/api/accounts/debtors')) || []
         this.debtors = list
         return list
       } catch (err) {

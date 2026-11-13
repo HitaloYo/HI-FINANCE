@@ -25,6 +25,9 @@ export interface Expense {
   quitada: boolean
   recorrenteMensal: boolean
   origemId?: number | null
+  installmentGroupId?: string
+  currentInstallment?: number
+  totalInstallments?: number
 }
 
 export interface FuturePurchase {
@@ -114,11 +117,35 @@ export interface SummaryData {
   categorias?: ExpenseCategory[]
 }
 
+export interface SplitPurchasePayload {
+  descricao: string
+  dataTransacao: string
+  origemTipo: 'CARTEIRA' | 'CARTAO'
+  carteiraNome: string
+  creditCardId?: number | null
+  totalInstallments: number
+  itens: { descricao: string; quantidade: number; valorTotalCentavos: number; categoria: string; splits: { nome: string; valorCentavos: number }[] }[]
+}
+
+// A API devolve null em listas vazias (slices nil do Go); normaliza para [].
+function normalizarResumo(d: SummaryData): SummaryData {
+  return {
+    ...d,
+    gastosPorCategoria: d.gastosPorCategoria || [],
+    rendas: d.rendas || [],
+    transacoes: d.transacoes || [],
+    contasPendentes: d.contasPendentes || [],
+    despesas: d.despesas || [],
+    comprasFuturas: d.comprasFuturas || [],
+    categorias: d.categorias || []
+  }
+}
+
 export const useFinanceStore = defineStore('finance', {
   state: () => {
     const hoje = new Date()
     const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`
-    const savedPrivacy = typeof window !== 'undefined' ? localStorage.getItem('rh_finance_hide_sensitive') === 'true' : false
+    const savedPrivacy = typeof window !== 'undefined' ? localStorage.getItem('hi_finance_ocultar_valores') === 'true' : false
     return {
       currentMonth: mesAtual,
       selectedWallet: 'Livre' as 'Livre' | 'VA' | 'VR' | 'VT',
@@ -133,7 +160,7 @@ export const useFinanceStore = defineStore('finance', {
   actions: {
     togglePrivacy() {
       this.hideSensitiveValues = !this.hideSensitiveValues
-      if (typeof window !== 'undefined') localStorage.setItem('rh_finance_hide_sensitive', String(this.hideSensitiveValues))
+      if (typeof window !== 'undefined') localStorage.setItem('hi_finance_ocultar_valores', String(this.hideSensitiveValues))
     },
     async setMonth(mes: string) {
       this.currentMonth = mes
@@ -147,7 +174,7 @@ export const useFinanceStore = defineStore('finance', {
       this.loading = true
       try {
         await api.post(`/api/finance/sync-month?month=${this.currentMonth}`)
-        const data = await api.get<SummaryData>(`/api/finance/summary?month=${this.currentMonth}`)
+        const data = normalizarResumo(await api.get<SummaryData>(`/api/finance/summary?month=${this.currentMonth}`))
         this.summary = data
         if (data.config) this.config = data.config
         if (data.categorias) this.categories = data.categorias
@@ -156,7 +183,7 @@ export const useFinanceStore = defineStore('finance', {
       }
     },
     async fetchSummaryOnly() {
-      const data = await useApi().get<SummaryData>(`/api/finance/summary?month=${this.currentMonth}`)
+      const data = normalizarResumo(await useApi().get<SummaryData>(`/api/finance/summary?month=${this.currentMonth}`))
       this.summary = data
       if (data.config) this.config = data.config
       if (data.categorias) this.categories = data.categorias
@@ -206,7 +233,7 @@ export const useFinanceStore = defineStore('finance', {
       await this.fetchSummaryOnly()
     },
     async fetchGoalDeposits(purchaseId: number) {
-      return await useApi().get<GoalDeposit[]>(`/api/finance/future-purchases/${purchaseId}/deposits`)
+      return (await useApi().get<GoalDeposit[] | null>(`/api/finance/future-purchases/${purchaseId}/deposits`)) || []
     },
     async saveGoalDeposit(purchaseId: number, data: { mesReferencia: string; metaSugeridaCentavos: number; valorAportadoCentavos: number }) {
       const res = await useApi().post<{ deposit: GoalDeposit; valorJaReservadoCentavos: number }>(`/api/finance/future-purchases/${purchaseId}/deposits`, data)
@@ -214,7 +241,8 @@ export const useFinanceStore = defineStore('finance', {
       return res
     },
     async fetchCards(m?: string) {
-      return await useApi().get<CreditCard[]>(`/api/finance/cards?month=${m || this.currentMonth}`)
+      const cards = (await useApi().get<CreditCard[] | null>(`/api/finance/cards?month=${m || this.currentMonth}`)) || []
+      return cards.map(c => ({ ...c, invoices: c.invoices || [] }))
     },
     async createCard(data: Partial<CreditCard>) {
       return await useApi().post<CreditCard>('/api/finance/cards', data)
@@ -252,7 +280,7 @@ export const useFinanceStore = defineStore('finance', {
       return res
     },
     async fetchCategories() {
-      const cats = await useApi().get<ExpenseCategory[]>('/api/finance/categories')
+      const cats = (await useApi().get<ExpenseCategory[] | null>('/api/finance/categories')) || []
       this.categories = cats
       return cats
     },
@@ -272,6 +300,17 @@ export const useFinanceStore = defineStore('finance', {
       await useApi().del(`/api/finance/categories/${id}`)
       await this.fetchCategories()
       await this.fetchSummaryOnly()
+    },
+    async fetchIncomes(m?: string) {
+      return (await useApi().get<Income[] | null>(`/api/finance/incomes?month=${m || this.currentMonth}`)) || []
+    },
+    async createSplitPurchase(data: SplitPurchasePayload) {
+      const res = await useApi().post<{ totalUsuarioCentavos: number; rateioAmigos: Record<string, number> }>('/api/transactions/batch', data)
+      await this.fetchSummaryOnly()
+      return res
+    },
+    exportPdfUrl() {
+      return `${useApi().apiBase}/api/finance/export/pdf?month=${this.currentMonth}`
     }
   }
 })

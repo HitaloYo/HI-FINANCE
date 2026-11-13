@@ -44,7 +44,7 @@ Thumbs.db
 *.swp
 
 # Extratos bancarios (dados pessoais)
-extratos/
+/extratos/
 *.ofx
 backend/uploads/statements/*
 !backend/uploads/statements/.gitkeep
