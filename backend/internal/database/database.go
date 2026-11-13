@@ -52,6 +52,9 @@ func InitDB(dbPath string) *gorm.DB {
 		&models.AccountingTransaction{},
 		&models.AccountingEntry{},
 		&models.ReceiptJob{},
+		&models.StatementImport{},
+		&models.StatementTransaction{},
+		&models.StatementRule{},
 	)
 	if err != nil {
 		log.Fatalf("Falha crítica nas migrações automáticas: %v", err)

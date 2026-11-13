@@ -52,6 +52,7 @@ func main() {
 	financeHandler := handlers.NewFinanceHandler(db)
 	transactionHandler := handlers.NewTransactionHandler(db)
 	accountHandler := handlers.NewAccountHandler(db)
+	statementHandler := handlers.NewStatementHandler(db)
 
 	// 6. Registro de Rotas da API
 	api := app.Group("/api")
@@ -119,6 +120,16 @@ func main() {
 	fin.Post("/cards/:id/invoices", financeHandler.SaveInvoice)
 	fin.Patch("/invoices/:id/toggle-paid", financeHandler.ToggleInvoicePaid)
 	fin.Delete("/invoices/:id", financeHandler.DeleteInvoice)
+
+	// Extratos bancários (OFX/CSV)
+	fin.Get("/statements", statementHandler.List)
+	fin.Post("/statements", statementHandler.Upload)
+	fin.Get("/statements/rules", statementHandler.ListRules)
+	fin.Delete("/statements/rules/:id", statementHandler.DeleteRule)
+	fin.Get("/statements/:id", statementHandler.Get)
+	fin.Post("/statements/:id/apply", statementHandler.Apply)
+	fin.Delete("/statements/:id", statementHandler.Delete)
+	fin.Patch("/statements/lines/:lineId", statementHandler.UpdateLine)
 
 	// Configurações e Categorias
 	fin.Get("/config", financeHandler.GetConfig)
