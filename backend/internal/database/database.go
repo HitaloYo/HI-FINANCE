@@ -46,9 +46,34 @@ func InitDB(dbPath string) *gorm.DB {
 		&models.Task{},
 		&models.FinanceConfig{},
 		&models.ExpenseCategory{},
+		&models.Account{},
+		&models.AccountingTransaction{},
+		&models.AccountingEntry{},
+		&models.ReceiptJob{},
 	)
 	if err != nil {
 		log.Fatalf("Falha crítica nas migrações automáticas: %v", err)
+	}
+
+	// Seed padrão de contas contábeis básicas (Partidas Dobradas)
+	var accCount int64
+	db.Model(&models.Account{}).Count(&accCount)
+	if accCount == 0 {
+		contasPadrao := []models.Account{
+			{Codigo: "1.1.01", Nome: "Ativo: Carteira Livre (Conta Corrente)", Tipo: models.AccountTypeAsset},
+			{Codigo: "1.1.02", Nome: "Ativo: Carteira VA", Tipo: models.AccountTypeAsset},
+			{Codigo: "1.1.03", Nome: "Ativo: Carteira VR", Tipo: models.AccountTypeAsset},
+			{Codigo: "1.1.04", Nome: "Ativo: Carteira VT", Tipo: models.AccountTypeAsset},
+			{Codigo: "2.1.01", Nome: "Passivo: Faturas de Cartão de Crédito", Tipo: models.AccountTypeLiability},
+			{Codigo: "3.1.01", Nome: "Despesa: Alimentação & Mercado", Tipo: models.AccountTypeExpense},
+			{Codigo: "3.1.02", Nome: "Despesa: Moradia & Contas Fixas", Tipo: models.AccountTypeExpense},
+			{Codigo: "3.1.03", Nome: "Despesa: Transporte & Locomoção", Tipo: models.AccountTypeExpense},
+			{Codigo: "3.1.04", Nome: "Despesa: Lazer & Bem-estar", Tipo: models.AccountTypeExpense},
+			{Codigo: "3.1.05", Nome: "Despesa: Saúde & Farmácia", Tipo: models.AccountTypeExpense},
+		}
+		for _, acc := range contasPadrao {
+			db.Create(&acc)
+		}
 	}
 
 	// Seed padrão de configurações financeiras

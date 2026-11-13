@@ -184,7 +184,7 @@ watch(() => props.isOpen, (open) => {
       form.categoria = categoriasDisponiveis.value[0] || 'Gastos Avulsos / Compras'
       form.quantidade = 1
       form.valorUnitarioReais = 0
-      form.metodoCarteira = 'Livre'
+      form.metodoCarteira = financeStore.selectedWallet || 'Livre'
       form.dataVencimento = `${financeStore.currentMonth}-10`
       form.quitada = false
       form.recorrenteMensal = false

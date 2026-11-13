@@ -51,6 +51,8 @@ func main() {
 	resumeHandler := handlers.NewResumeHandler(db)
 	financeHandler := handlers.NewFinanceHandler(db)
 	taskHandler := handlers.NewTaskHandler(db)
+	transactionHandler := handlers.NewTransactionHandler(db)
+	accountHandler := handlers.NewAccountHandler(db)
 
 	// 6. Registro de Rotas da API
 	api := app.Group("/api")
@@ -134,7 +136,19 @@ func main() {
 	tasks.Patch("/:id/toggle", taskHandler.ToggleTask)
 	tasks.Delete("/:id", taskHandler.DeleteTask)
 
-	// 7. Inicialização do servidor na porta configurada (default: 8081 para não colidir com JBoss)
+	// Rotas de Transações Contábeis (Partidas Dobradas & Rateio)
+	txs := api.Group("/transactions")
+	txs.Post("/batch", transactionHandler.BatchCreateTransactions)
+
+	// Rotas do Plano de Contas e Devedores
+	accounts := api.Group("/accounts")
+	accounts.Get("/", accountHandler.ListAccounts)
+	accounts.Get("/debtors", accountHandler.ListDebtors)
+	accounts.Post("/debtors", accountHandler.CreateDebtor)
+	accounts.Put("/debtors/:id", accountHandler.UpdateDebtor)
+	accounts.Delete("/debtors/:id", accountHandler.DeleteDebtor)
+
+	// 8. Inicialização do servidor na porta configurada (default: 8081 para não colidir com JBoss)
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8081"

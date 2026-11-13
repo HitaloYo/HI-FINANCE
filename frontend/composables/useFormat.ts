@@ -36,21 +36,24 @@ export function formatDateBR(dateStr: string | null | undefined): string {
     return `${parts[2]}/${parts[1]}/${parts[0]}`
   }
   if (parts.length === 2) {
-    return `${parts[1]}/${parts[0]}`
+    return formatMonthBR(dateStr)
   }
   return dateStr
 }
 
 export function formatMonthBR(monthStr: string | null | undefined): string {
   if (!monthStr) return '-'
-  const [year, month] = monthStr.split('-')
-  const meses = [
-    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+  const parts = monthStr.split('-')
+  if (parts.length < 2) return monthStr
+  const year = parts[0]
+  const month = parts[1]
+  const mesesAbrev = [
+    'JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN',
+    'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'
   ]
   const mIndex = parseInt(month, 10) - 1
   if (mIndex >= 0 && mIndex < 12) {
-    return `${meses[mIndex]} de ${year}`
+    return `${mesesAbrev[mIndex]}-${year}`
   }
   return monthStr
 }

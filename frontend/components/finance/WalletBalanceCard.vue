@@ -1,29 +1,30 @@
 <template>
   <div class="bg-surface rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-bento flex flex-col justify-between">
     <div>
-      <!-- Topo: Seletor de Carteiras em Pílula e Botão de Privacidade -->
+      <!-- Topo: Título, Botão de Privacidade e Seletor Horizontal de Carteiras -->
       <div class="flex items-center justify-between gap-3 mb-5">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2.5">
           <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">
             Saldos & Carteiras
           </span>
           <button
             @click="financeStore.togglePrivacy()"
-            class="p-1.5 rounded-full text-slate-400 hover:text-color4 hover:bg-color1/80 transition"
+            class="p-2 rounded-2xl bg-color1 hover:bg-color2/30 border border-slate-200/90 text-color4 shadow-2xs hover:shadow-xs transition active:scale-90 flex items-center justify-center cursor-pointer"
             :title="financeStore.hideSensitiveValues ? 'Mostrar valores sensíveis' : 'Ocultar valores por privacidade'"
           >
-            <EyeOff v-if="financeStore.hideSensitiveValues" class="w-4 h-4 text-slate-500" />
-            <Eye v-else class="w-4 h-4 text-slate-400" />
+            <EyeOff v-if="financeStore.hideSensitiveValues" class="w-5 h-5 text-color4" />
+            <Eye v-else class="w-5 h-5 text-color4" />
           </button>
         </div>
 
-        <div class="flex items-center p-1 bg-color1/70 border border-slate-200/50 rounded-full gap-1">
+        <!-- Seletor Horizontal de Carteiras (Segmented Control Horizontal) -->
+        <div class="flex items-center p-1 bg-color1/80 border border-slate-200/60 rounded-full gap-1 shadow-2xs">
           <button
             v-for="w in carteirasDisponiveis"
             :key="w"
             @click="financeStore.setWallet(w)"
-            class="px-3 py-1 rounded-full text-xs font-bold transition"
-            :class="financeStore.selectedWallet === w ? 'bg-color2 text-color4 shadow-sm' : 'text-slate-500 hover:text-color4'"
+            class="px-3.5 py-1.5 rounded-full text-xs font-extrabold transition text-center active:scale-95 cursor-pointer"
+            :class="financeStore.selectedWallet === w ? 'bg-color2 text-color4 shadow-xs' : 'text-slate-600 hover:text-color4 hover:bg-white/60'"
           >
             {{ w }}
           </button>

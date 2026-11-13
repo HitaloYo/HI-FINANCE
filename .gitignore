@@ -28,6 +28,8 @@ backend/seed
 # Arquivos de Upload locais (preserva pasta via .gitkeep)
 backend/uploads/avatars/*
 !backend/uploads/avatars/.gitkeep
+backend/uploads/receipts/*
+!backend/uploads/receipts/.gitkeep
 
 # Ambientes e Segredos
 .env

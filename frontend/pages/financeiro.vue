@@ -1,246 +1,175 @@
 <template>
-  <div class="space-y-6">
-    <!-- Barra Superior do Módulo Financeiro: Seletor de Mês e Sincronização -->
-    <div class="bg-surface rounded-3xl p-5 border border-slate-200/80 shadow-bento flex flex-col sm:flex-row items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-2xl bg-color2/30 text-color4 flex items-center justify-center font-bold">
-          <Calendar class="w-5 h-5 text-color4" />
-        </div>
-        <div>
-          <span class="text-[11px] font-bold text-slate-400 block">Mês de Referência</span>
-          <h2 class="text-base sm:text-lg font-extrabold text-color4">
-            {{ formatMonthBR(financeStore.currentMonth) }}
-          </h2>
-        </div>
-      </div>
+  <div class="min-h-screen bg-color1 text-color4 p-4 lg:p-6 font-sans selection:bg-color2 selection:text-color4">
+    <!-- Grid Bento Principal: Sidebar Estreita + Conteúdo Principal -->
+    <div class="grid grid-cols-12 gap-4 lg:gap-6 max-w-[1600px] mx-auto min-h-[calc(100vh-3rem)]">
+      
+      <!-- Bloco 1: Sidebar de Navegação Exclusiva entre Módulos -->
+      <BentoSidebar
+        class="col-span-12 lg:col-span-1"
+        @editar-perfil="openProfileModalEdit"
+      />
 
-      <!-- Seletor de Mês e Ações -->
-      <div class="flex items-center gap-2">
-        <button
-          @click="mudarMesRelativo(-1)"
-          class="p-2 rounded-full bg-color1 hover:bg-slate-200 text-color4 transition active:scale-95"
-          title="Mês anterior"
-        >
-          <ChevronLeft class="w-4 h-4" />
-        </button>
-
-        <input
-          :value="financeStore.currentMonth"
-          @change="onMonthInputChange"
-          type="month"
-          class="bg-color1/80 border border-slate-200 rounded-full px-4 py-1.5 text-xs font-bold text-color4 outline-none cursor-pointer"
+      <!-- Bloco 2: Fluxo Financeiro Estruturado (col-span-11) -->
+      <main class="col-span-12 lg:col-span-11 flex flex-col gap-4 lg:gap-6">
+        
+        <!-- Nível 1: Header Superior Unificado -->
+        <BentoFinanceHeader
+          v-model:visao="filtroVisao"
+          @abrir-cartoes="isCardsModalOpen = true"
+          @abrir-configuracoes="isSettingsModalOpen = true"
+          @nova-renda="abrirNovaRenda"
+          @nova-despesa="abrirNovaDespesa"
+          @novo-devedor="abrirNovoDevedor"
         />
 
-        <button
-          @click="mudarMesRelativo(1)"
-          class="p-2 rounded-full bg-color1 hover:bg-slate-200 text-color4 transition active:scale-95"
-          title="Próximo mês"
-        >
-          <ChevronRight class="w-4 h-4" />
-        </button>
+        <!-- Nível 2: Métricas Centrais + Gráfico (Esquerda) e Gastos por Categoria (Direita) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 items-stretch">
+          <BentoMainChartCard
+            class="lg:col-span-2"
+            :visao="filtroVisao"
+          />
+          <BentoBudgetProgressCard
+            class="lg:col-span-1"
+          />
+        </div>
 
-        <button
-          @click="isCardsModalOpen = true"
-          class="ml-1 px-3.5 py-1.5 rounded-full bg-color1 hover:bg-slate-200 text-color4 text-xs font-bold transition flex items-center gap-1.5 active:scale-95"
-          title="Gerenciar cartões de crédito e faturas"
-        >
-          <CreditCard class="w-3.5 h-3.5 text-color4" />
-          <span class="hidden sm:inline">Cartões</span>
-        </button>
+        <!-- Nível 3: Linha Inferior com Transações e Metas/Reserva -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-start">
+          <!-- Coluna 1: Histórico de Transações -->
+          <BentoRecentTransactionsCard
+            @nova-renda="abrirNovaRenda"
+            @editar-renda="abrirEditarRenda"
+            @editar-despesa="abrirEditarDespesa"
+            @editar-devedor="abrirEditarDevedor"
+          />
 
-        <button
-          @click="isSettingsModalOpen = true"
-          class="ml-1 px-3.5 py-1.5 rounded-full bg-color1 hover:bg-slate-200 text-color4 text-xs font-bold transition flex items-center gap-1.5 active:scale-95"
-          title="Configurações de carteiras e categorias"
-        >
-          <Settings class="w-3.5 h-3.5 text-color4" />
-          <span class="hidden sm:inline">Configurações</span>
-        </button>
-
-        <button
-          @click="sincronizarMesAtual"
-          class="ml-1 px-3.5 py-1.5 rounded-full bg-color5 hover:bg-sky-200 text-color4 text-xs font-bold transition flex items-center gap-1 active:scale-95"
-          title="Forçar sincronização de receitas e despesas recorrentes"
-        >
-          <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': financeStore.loading }" />
-          <span class="hidden sm:inline">Sincronizar</span>
-        </button>
-      </div>
+          <!-- Coluna 2: Metas e Reserva de Emergência -->
+          <MetasReservaCard
+            @nova-compra="abrirNovaCompra"
+            @editar-compra="abrirEditarCompra"
+            @abrir-reserva-emergencia="isEmergencyModalOpen = true"
+          />
+        </div>
+      </main>
     </div>
 
-    <!-- Bento Grid de 12 Colunas Assimétricas -->
-    <div class="grid grid-cols-12 gap-6">
-      <!-- Linha Superior: Saldos (7 cols) + Compras Futuras (5 cols) -->
-      <WalletBalanceCard
-        class="col-span-12 lg:col-span-7"
-        @novaRenda="abrirNovaRenda"
-        @novaDespesa="abrirNovaDespesa"
-      />
-
-      <FuturePurchasesCard
-        class="col-span-12 lg:col-span-5"
-        @novaCompra="abrirNovaCompra"
-        @abrirReservaEmergencia="isEmergencyModalOpen = true"
-        @abrirAporte="abrirAporteRapido"
-        @editarCompra="abrirEditarCompra"
-      />
-
-      <!-- Linha Inferior: Donut (4 cols) + Rendas (4 cols) + Contas do Mês (4 cols) -->
-      <ExpenseDonutCard class="col-span-12 md:col-span-4" />
-
-      <IncomesCard
-        class="col-span-12 md:col-span-4"
-        @novaRenda="abrirNovaRenda"
-        @editarRenda="abrirEditarRenda"
-      />
-
-      <ExpensesListCard
-        class="col-span-12 md:col-span-4"
-        @novaDespesa="abrirNovaDespesa"
-        @editarDespesa="abrirEditarDespesa"
-      />
-    </div>
-
-    <!-- Modais de Lançamento -->
+    <!-- Modais do Módulo Financeiro -->
     <IncomeModal
       :is-open="isIncomeModalOpen"
       :income-to-edit="incomeToEdit"
       @close="isIncomeModalOpen = false"
       @saved="onFinanceDataChanged"
     />
-
     <ExpenseModal
       :is-open="isExpenseModalOpen"
       :expense-to-edit="expenseToEdit"
       @close="isExpenseModalOpen = false"
       @saved="onFinanceDataChanged"
     />
-
+    <CreditCardsModal
+      :is-open="isCardsModalOpen"
+      @close="isCardsModalOpen = false"
+    />
+    <FinanceSettingsModal
+      :is-open="isSettingsModalOpen"
+      @close="isSettingsModalOpen = false"
+    />
+    <DebtorModal
+      :is-open="isDebtorModalOpen"
+      :debtor-to-edit="debtorToEdit"
+      @close="isDebtorModalOpen = false"
+      @saved="receiptStore.fetchDebtors"
+    />
     <FuturePurchaseModal
       :is-open="isPurchaseModalOpen"
       :purchase-to-edit="purchaseToEdit"
       @close="isPurchaseModalOpen = false"
       @saved="onFinanceDataChanged"
     />
-
     <EmergencyFundModal
       :is-open="isEmergencyModalOpen"
       @close="isEmergencyModalOpen = false"
       @saved="onFinanceDataChanged"
     />
-
-    <QuickDepositModal
-      :is-open="isDepositModalOpen"
-      :meta="metaParaAporte"
-      @close="isDepositModalOpen = false"
-      @saved="onFinanceDataChanged"
+    <ProfileModal
+      :is-open="isProfileModalOpen"
+      :profile-to-edit="profileToEdit"
+      @close="isProfileModalOpen = false"
+      @saved="onProfileSaved"
     />
-
-    <CreditCardsModal
-      :is-open="isCardsModalOpen"
-      @close="isCardsModalOpen = false"
-    />
-
-    <FinanceSettingsModal
-      :is-open="isSettingsModalOpen"
-      @close="isSettingsModalOpen = false"
-    />
+    <ToastContainer />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { Calendar, ChevronLeft, ChevronRight, RefreshCw, CreditCard, Settings } from 'lucide-vue-next'
-import { useFinanceStore, type FuturePurchase, type Income, type Expense } from '~/stores/finance'
-import { formatMonthBR } from '~/composables/useFormat'
-import { useToast } from '~/composables/useToast'
-import WalletBalanceCard from '~/components/finance/WalletBalanceCard.vue'
-import FuturePurchasesCard from '~/components/finance/FuturePurchasesCard.vue'
-import ExpenseDonutCard from '~/components/finance/ExpenseDonutCard.vue'
-import IncomesCard from '~/components/finance/IncomesCard.vue'
-import ExpensesListCard from '~/components/finance/ExpensesListCard.vue'
+import { useFinanceStore } from '~/stores/finance'
+import { useReceiptStore } from '~/stores/receipts'
+import { useProfilesStore, type Profile } from '~/stores/profiles'
+import { useFinanceModals } from '~/composables/useFinanceModals'
+import BentoSidebar from '~/components/finance/bento/BentoSidebar.vue'
+import BentoFinanceHeader from '~/components/finance/bento/BentoFinanceHeader.vue'
+import BentoMainChartCard from '~/components/finance/bento/BentoMainChartCard.vue'
+import BentoRecentTransactionsCard from '~/components/finance/bento/BentoRecentTransactionsCard.vue'
+import BentoBudgetProgressCard from '~/components/finance/bento/BentoBudgetProgressCard.vue'
+import MetasReservaCard from '~/components/finance/bento/MetasReservaCard.vue'
 import IncomeModal from '~/components/finance/IncomeModal.vue'
 import ExpenseModal from '~/components/finance/ExpenseModal.vue'
-import FuturePurchaseModal from '~/components/finance/FuturePurchaseModal.vue'
-import EmergencyFundModal from '~/components/finance/EmergencyFundModal.vue'
-import QuickDepositModal from '~/components/finance/QuickDepositModal.vue'
 import CreditCardsModal from '~/components/finance/CreditCardsModal.vue'
 import FinanceSettingsModal from '~/components/finance/FinanceSettingsModal.vue'
+import DebtorModal from '~/components/finance/DebtorModal.vue'
+import FuturePurchaseModal from '~/components/finance/FuturePurchaseModal.vue'
+import EmergencyFundModal from '~/components/finance/EmergencyFundModal.vue'
+import ProfileModal from '~/components/talenthub/ProfileModal.vue'
+import ToastContainer from '~/components/ToastContainer.vue'
+import type { DebtorAccount } from '~/stores/receipts'
+
+definePageMeta({
+  layout: false
+})
 
 const financeStore = useFinanceStore()
-const toast = useToast()
+const receiptStore = useReceiptStore()
+const profilesStore = useProfilesStore()
 
-const isIncomeModalOpen = ref(false)
-const incomeToEdit = ref<Income | null>(null)
+const filtroVisao = ref<'geral' | 'carteiras'>('geral')
 
-const isExpenseModalOpen = ref(false)
-const expenseToEdit = ref<Expense | null>(null)
+const {
+  isIncomeModalOpen, incomeToEdit,
+  isExpenseModalOpen, expenseToEdit,
+  isCardsModalOpen, isSettingsModalOpen,
+  isPurchaseModalOpen, purchaseToEdit,
+  isEmergencyModalOpen,
+  abrirNovaRenda, abrirEditarRenda,
+  abrirNovaDespesa, abrirEditarDespesa,
+  abrirNovaCompra, abrirEditarCompra
+} = useFinanceModals()
 
-const isPurchaseModalOpen = ref(false)
-const purchaseToEdit = ref<FuturePurchase | null>(null)
+const isProfileModalOpen = ref(false)
+const profileToEdit = ref<Profile | null>(null)
 
-const isEmergencyModalOpen = ref(false)
-const isDepositModalOpen = ref(false)
-const isCardsModalOpen = ref(false)
-const isSettingsModalOpen = ref(false)
-const metaParaAporte = ref<FuturePurchase | null>(null)
+const isDebtorModalOpen = ref(false)
+const debtorToEdit = ref<DebtorAccount | null>(null)
 
-function abrirAporteRapido(item: FuturePurchase) {
-  metaParaAporte.value = item
-  isDepositModalOpen.value = true
+function abrirNovoDevedor() {
+  debtorToEdit.value = null
+  isDebtorModalOpen.value = true
 }
 
-function onMonthInputChange(e: Event) {
-  const target = e.target as HTMLInputElement
-  if (target.value) {
-    financeStore.setMonth(target.value)
+function abrirEditarDevedor(debtor: DebtorAccount) {
+  debtorToEdit.value = debtor
+  isDebtorModalOpen.value = true
+}
+
+function openProfileModalEdit() {
+  if (profilesStore.activeProfile) {
+    profileToEdit.value = profilesStore.activeProfile
+    isProfileModalOpen.value = true
   }
 }
 
-function mudarMesRelativo(delta: number) {
-  const [ano, mes] = financeStore.currentMonth.split('-').map(Number)
-  const data = new Date(ano, mes - 1 + delta, 1)
-  const novoMes = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}`
-  financeStore.setMonth(novoMes)
-}
-
-async function sincronizarMesAtual() {
-  try {
-    await financeStore.syncAndFetch()
-    toast.success('Mês sincronizado com sucesso!')
-  } catch (err: any) {
-    toast.error(err.message || 'Erro ao sincronizar')
-  }
-}
-
-function abrirNovaRenda() {
-  incomeToEdit.value = null
-  isIncomeModalOpen.value = true
-}
-
-function abrirEditarRenda(item: Income) {
-  incomeToEdit.value = item
-  isIncomeModalOpen.value = true
-}
-
-function abrirNovaDespesa() {
-  expenseToEdit.value = null
-  isExpenseModalOpen.value = true
-}
-
-function abrirEditarDespesa(item: Expense) {
-  expenseToEdit.value = item
-  isExpenseModalOpen.value = true
-}
-
-function abrirNovaCompra() {
-  purchaseToEdit.value = null
-  isPurchaseModalOpen.value = true
-}
-
-function abrirEditarCompra(item: FuturePurchase) {
-  purchaseToEdit.value = item
-  isPurchaseModalOpen.value = true
+function onProfileSaved(profile: Profile) {
+  profilesStore.setActiveProfile(profile)
 }
 
 async function onFinanceDataChanged() {
@@ -251,7 +180,9 @@ onMounted(async () => {
   await financeStore.syncAndFetch()
   await Promise.all([
     financeStore.fetchConfig(),
-    financeStore.fetchCategories()
+    financeStore.fetchCategories(),
+    receiptStore.fetchDebtors(),
+    profilesStore.fetchProfiles()
   ])
 })
 </script>

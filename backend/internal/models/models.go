@@ -96,6 +96,11 @@ type Expense struct {
 	Quitada              bool      `gorm:"default:false" json:"quitada"`
 	RecorrenteMensal     bool      `gorm:"default:false" json:"recorrenteMensal"`
 	OrigemID             *uint     `gorm:"index" json:"origemId"`
+	ReceiptURL           string    `gorm:"size:255" json:"receiptUrl,omitempty"`
+	InstallmentGroupID   string    `gorm:"size:64;index" json:"installmentGroupId,omitempty"`
+	CurrentInstallment   int       `gorm:"default:1;not null" json:"currentInstallment"`
+	TotalInstallments    int       `gorm:"default:1;not null" json:"totalInstallments"`
+	TransactionID        *uint     `gorm:"index" json:"transactionId,omitempty"`
 	CreatedAt            time.Time `json:"createdAt"`
 	UpdatedAt            time.Time `json:"updatedAt"`
 }

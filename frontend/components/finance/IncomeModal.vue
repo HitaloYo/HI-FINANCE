@@ -139,7 +139,7 @@ watch(() => props.isOpen, (open) => {
       form.descricao = ''
       form.valorReais = 0
       form.tipo = 'Fixa'
-      form.categoriaCarteira = 'Salario'
+      form.categoriaCarteira = financeStore.selectedWallet === 'Livre' ? 'Salario' : financeStore.selectedWallet
       form.diaRecebimento = 5
       form.recebido = false
     }
