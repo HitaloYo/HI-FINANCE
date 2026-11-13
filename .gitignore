@@ -42,3 +42,9 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+# Extratos bancarios (dados pessoais)
+extratos/
+*.ofx
+backend/uploads/statements/*
+!backend/uploads/statements/.gitkeep

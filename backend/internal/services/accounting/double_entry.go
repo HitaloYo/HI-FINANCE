@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"gorm.io/gorm"
-	"rh-digital/internal/models"
+	"hi-finance/internal/models"
 )
 
 // ItemSplitDTO representa a fatia de um item atribuída a um terceiro ou ao próprio usuário.

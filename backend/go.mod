@@ -1,4 +1,4 @@
-module rh-digital
+module hi-finance
 
 go 1.27.0
 

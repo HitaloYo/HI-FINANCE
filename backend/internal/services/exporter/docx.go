@@ -7,7 +7,7 @@ import (
 
 	"github.com/fumiama/go-docx"
 
-	"rh-digital/internal/models"
+	"hi-finance/internal/models"
 )
 
 // GenerateResumeDOCX cria um arquivo .docx nativo e editável para o currículo.

@@ -1,6 +1,6 @@
 package finance
 
-import "rh-digital/internal/models"
+import "hi-finance/internal/models"
 
 type CategoriaGasto struct {
 	Categoria  string           `json:"categoria"`

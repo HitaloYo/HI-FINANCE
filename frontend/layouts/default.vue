@@ -45,9 +45,9 @@
         <!-- Centro: Navegação em Pílulas (Pill Navigation) -->
         <nav class="hidden md:flex items-center p-1.5 bg-color1/70 border border-slate-200/50 rounded-full shadow-inner gap-1">
           <NuxtLink
-            to="/"
+            to="/talent-hub"
             class="px-5 py-2 rounded-full text-xs font-bold transition flex items-center gap-2"
-            :class="isRoute('/') ? 'bg-color2 text-color4 shadow-sm' : 'text-slate-600 hover:text-color4 hover:bg-white/50'"
+            :class="isRoute('/talent-hub') ? 'bg-color2 text-color4 shadow-sm' : 'text-slate-600 hover:text-color4 hover:bg-white/50'"
           >
             <FileText class="w-4 h-4" />
             <span>Currículos</span>
@@ -80,9 +80,9 @@
       <div class="md:hidden flex justify-center mt-3">
         <nav class="flex items-center p-1 bg-surface border border-slate-200/80 rounded-full shadow-md gap-1">
           <NuxtLink
-            to="/"
+            to="/talent-hub"
             class="px-4 py-1.5 rounded-full text-xs font-bold transition"
-            :class="isRoute('/') ? 'bg-color2 text-color4' : 'text-slate-500'"
+            :class="isRoute('/talent-hub') ? 'bg-color2 text-color4' : 'text-slate-500'"
           >
             Currículos
           </NuxtLink>
@@ -103,7 +103,6 @@
     </main>
 
     <!-- Componentes Globais -->
-    <TasksDrawer />
     <ToastContainer />
     <ProfileModal
       :is-open="isProfileModalOpen"
@@ -115,27 +114,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { User, FileText, Wallet, UserPlus } from 'lucide-vue-next'
 import { useProfilesStore, type Profile } from '~/stores/profiles'
-import { useTasksStore } from '~/stores/tasks'
 import { useApi } from '~/composables/useApi'
-import TasksDrawer from '~/components/tasks/TasksDrawer.vue'
 import ToastContainer from '~/components/ToastContainer.vue'
 import ProfileModal from '~/components/talenthub/ProfileModal.vue'
 
 const route = useRoute()
 const profilesStore = useProfilesStore()
-const tasksStore = useTasksStore()
 const api = useApi()
 
 const isProfileModalOpen = ref(false)
 const profileToEdit = ref<Profile | null>(null)
-
-const pendentesCount = computed(() => {
-  return tasksStore.tasks.filter(t => !t.concluida).length
-})
 
 function isRoute(path: string) {
   return route.path === path
@@ -177,6 +169,5 @@ function onProfileSaved(profile: Profile) {
 
 onMounted(async () => {
   await profilesStore.fetchProfiles()
-  await tasksStore.fetchTasks()
 })
 </script>

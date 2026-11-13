@@ -6,7 +6,7 @@ import (
 	"sync"
 
 	"github.com/gofiber/websocket/v2"
-	"rh-digital/internal/services/eventbus"
+	"hi-finance/internal/services/eventbus"
 )
 
 // Hub gerencia as conexões ativas de WebSocket e despacha eventos em tempo real.

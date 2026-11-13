@@ -12,9 +12,9 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	"rh-digital/internal/models"
-	"rh-digital/internal/services/eventbus"
-	wsService "rh-digital/internal/services/websocket"
+	"hi-finance/internal/models"
+	"hi-finance/internal/services/eventbus"
+	wsService "hi-finance/internal/services/websocket"
 )
 
 // ReceiptHandler gerencia upload, status e fluxo em tempo real de talões.

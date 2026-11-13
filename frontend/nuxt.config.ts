@@ -19,9 +19,9 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: 'RH - DIGITAL | Gestão Integrada',
+      title: 'Hi-Finance | Gestão Financeira',
       meta: [
-        { name: 'description', content: 'Talent Hub, Planejamento Financeiro e Afazeres' },
+        { name: 'description', content: 'Controle financeiro pessoal, contas, cartões e importação de extratos' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' }
       ],
       link: [

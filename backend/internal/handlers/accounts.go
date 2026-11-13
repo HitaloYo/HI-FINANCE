@@ -6,7 +6,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"gorm.io/gorm"
 
-	"rh-digital/internal/models"
+	"hi-finance/internal/models"
 )
 
 // AccountHandler disponibiliza a consulta e gestao do plano de contas e devedores.

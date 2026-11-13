@@ -1,4 +1,4 @@
-# RH - DIGITAL | Backend API
+# Hi-Finance | Backend API
 
 Backend local de alta performance construído em **Go (Fiber v2)** com **SQLite (sem CGO)**, ORM **GORM** e motores de exportação documental nativos (**PDF** e **DOCX**).
 

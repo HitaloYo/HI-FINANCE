@@ -8,8 +8,8 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	"rh-digital/internal/models"
-	accService "rh-digital/internal/services/accounting"
+	"hi-finance/internal/models"
+	accService "hi-finance/internal/services/accounting"
 )
 
 // TransactionHandler gerencia lançamentos contábeis de partidas dobradas e rateios.

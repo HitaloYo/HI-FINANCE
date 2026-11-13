@@ -27,15 +27,7 @@
 
       <!-- Navegação Estrita entre Módulos -->
       <nav class="flex lg:flex-col items-center gap-2.5">
-        <!-- Módulo Currículos (Talent Hub) -->
-        <NuxtLink
-          to="/"
-          class="w-11 h-11 rounded-2xl flex items-center justify-center text-slate-500 hover:text-color4 hover:bg-color1 transition active:scale-90"
-          title="Talent Hub / Currículos"
-        >
-          <FileText class="w-5 h-5" />
-        </NuxtLink>
-
+        <!-- Talent Hub em stand-by: acessível apenas por /talent-hub -->
         <!-- Módulo Dashboard Financeiro (Ativo: Amarelo Primário) -->
         <NuxtLink
           to="/financeiro"
@@ -53,7 +45,7 @@
 </template>
 
 <script setup lang="ts">
-import { User, FileText, LayoutDashboard } from 'lucide-vue-next'
+import { User, LayoutDashboard } from 'lucide-vue-next'
 import { useProfilesStore } from '~/stores/profiles'
 import { useApi } from '~/composables/useApi'
 

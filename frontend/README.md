@@ -1,4 +1,4 @@
-# RH - DIGITAL | Frontend Nuxt 3
+# Hi-Finance | Frontend Nuxt 3
 
 Interface moderna em **Nuxt 3 (Vue 3 Composition API, TypeScript, SPA)** no formato **Bento Grid** estilo Apple / macOS.
 

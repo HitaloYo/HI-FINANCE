@@ -161,15 +161,6 @@ type CreditCardInvoice struct {
 	UpdatedAt      time.Time   `json:"updatedAt"`
 }
 
-// Task representa uma tarefa simples na lista de afazeres.
-type Task struct {
-	ID        uint      `gorm:"primaryKey" json:"id"`
-	Titulo    string    `gorm:"size:255;not null" json:"titulo"`
-	Concluida bool      `gorm:"default:false" json:"concluida"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
-}
-
 // FinanceConfig armazena as preferências de módulos e carteiras ativas.
 type FinanceConfig struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`

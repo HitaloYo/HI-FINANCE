@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"rh-digital/internal/models"
+	"hi-finance/internal/models"
 )
 
 // ReceiptWorker escuta o evento receipt:uploaded, processa a extração e emite receipt:extracted.

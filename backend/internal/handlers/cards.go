@@ -8,7 +8,7 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 
-	"rh-digital/internal/models"
+	"hi-finance/internal/models"
 )
 
 // ListCards retorna a lista de cartões de crédito com suas faturas do mês ou recentes.

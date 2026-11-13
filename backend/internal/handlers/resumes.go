@@ -9,8 +9,8 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"gorm.io/gorm"
 
-	"rh-digital/internal/models"
-	"rh-digital/internal/services/exporter"
+	"hi-finance/internal/models"
+	"hi-finance/internal/services/exporter"
 )
 
 type ResumeHandler struct {

@@ -9,7 +9,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"rh-digital/internal/models"
+	"hi-finance/internal/models"
 )
 
 // GetSummary consolida saldos, despesas, rendas e compras futuras para o mês.
