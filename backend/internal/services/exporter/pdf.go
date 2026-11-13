@@ -9,7 +9,7 @@ import (
 
 	"github.com/go-pdf/fpdf"
 
-	"rh-digital/internal/models"
+	"hi-finance/internal/models"
 )
 
 // GenerateResumePDF cria o documento PDF formatado do currículo.

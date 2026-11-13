@@ -7,7 +7,7 @@ import (
 
 	"github.com/go-pdf/fpdf"
 
-	"rh-digital/internal/services/finance"
+	"hi-finance/internal/services/finance"
 )
 
 // formatCents formata valores em centavos para o padrão brasileiro R$ X.XXX,XX
@@ -58,7 +58,7 @@ func GenerateFinanceSummaryPDF(s *finance.SummaryResponse) ([]byte, error) {
 	pdf.SetTextColor(255, 255, 255)
 	pdf.SetFont("Arial", "B", 14)
 	pdf.SetXY(12, 8)
-	pdf.CellFormat(186, 6, tr("RH - DIGITAL | EXTRATO FINANCEIRO MENSAL"), "", 1, "L", false, 0, "")
+	pdf.CellFormat(186, 6, tr("HI-FINANCE | EXTRATO FINANCEIRO MENSAL"), "", 1, "L", false, 0, "")
 
 	pdf.SetFont("Arial", "", 10)
 	pdf.SetXY(12, 16)

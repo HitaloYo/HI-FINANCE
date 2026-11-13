@@ -8,9 +8,9 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 
-	"rh-digital/internal/models"
-	"rh-digital/internal/services/exporter"
-	"rh-digital/internal/services/finance"
+	"hi-finance/internal/models"
+	"hi-finance/internal/services/exporter"
+	"hi-finance/internal/services/finance"
 )
 
 // ListExpenses retorna as despesas filtradas ou gerais.

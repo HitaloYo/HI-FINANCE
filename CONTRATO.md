@@ -1,10 +1,10 @@
-# CONTRATO COMPARTILHADO: RH - DIGITAL
+# CONTRATO COMPARTILHADO: Hi-Finance
 
 ## 1. Metadados do Projeto
-- **Nome do Projeto:** RH - DIGITAL
+- **Nome do Projeto:** Hi-Finance
 - **Objetivo:** Aplicação local com três módulos: Talent Hub (perfis e currículos com exportação PDF/DOCX), Financeiro e Planejamento, e Lista de Afazeres.
 - **Ambiente de Execução:** Localhost, uso pessoal, um único usuário, sem autenticação.
-- **Política de Dados:** Todos os dados vêm do SQLite (`rh_digital.db`). Nenhum dado fixo no frontend. Dados de exemplo apenas via comando opcional de seed (`go run ./cmd/seed`).
+- **Política de Dados:** Todos os dados vêm do SQLite (`hi_finance.db`). Nenhum dado fixo no frontend. Dados de exemplo apenas via comando opcional de seed (`go run ./cmd/seed`).
 - **Idioma:** Código e identificadores conforme este contrato; textos da interface e documentação em português do Brasil.
 
 ---
@@ -15,7 +15,7 @@
 - **Linguagem:** Go 1.21+
 - **Framework:** Fiber v2 (`github.com/gofiber/fiber/v2`)
 - **ORM:** GORM (`gorm.io/gorm`)
-- **Banco de Dados:** SQLite sem CGO via `github.com/glebarez/sqlite`, arquivo `rh_digital.db`
+- **Banco de Dados:** SQLite sem CGO via `github.com/glebarez/sqlite`, arquivo `hi_finance.db`
 - **Exportação PDF:** `github.com/go-pdf/fpdf`
 - **Exportação DOCX:** `github.com/fumiama/go-docx` (DOCX nativo e editável)
 - **Porta:** 8080
@@ -34,7 +34,7 @@
 
 ## 3. Estrutura de Diretórios
 ```
-rh-digital/
+hi-finance/
 ├── CONTRATO.md
 ├── backend/
 │   ├── cmd/server/main.go

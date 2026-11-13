@@ -79,6 +79,7 @@ export function useApi() {
     put,
     patch,
     del,
+    delete: del,
     getFileUrl
   }
 }

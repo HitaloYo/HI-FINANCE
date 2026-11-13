@@ -9,7 +9,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"rh-digital/internal/models"
+	"hi-finance/internal/models"
 )
 
 // GetSummary consolida saldos, despesas, rendas e compras futuras para o mês.
@@ -84,7 +84,37 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 		catColorMap["AssinaturaFixa"] = cor
 	}
 
+	// Faturas importadas de arquivo têm as compras com categoria: o gráfico usa essas
+	// categorias no lugar de um bloco único "Fatura do Cartão".
+	itensPorDespesa := map[uint][]models.CreditCardInvoiceItem{}
+	if len(expenses) > 0 {
+		ids := make([]uint, 0, len(expenses))
+		for _, e := range expenses {
+			ids = append(ids, e.ID)
+		}
+		var faturas []models.CreditCardInvoice
+		db.Preload("Itens").Where("expense_id IN ?", ids).Find(&faturas)
+		for _, f := range faturas {
+			if f.ExpenseID != nil && len(f.Itens) > 0 {
+				itensPorDespesa[*f.ExpenseID] = f.Itens
+			}
+		}
+	}
+
 	gastosCatMap := make(map[string]*CategoriaGasto)
+	somarCategoria := func(categoria, carteira string, valor int64) {
+		cg, ok := gastosCatMap[categoria]
+		if !ok {
+			cor := catColorMap[categoria]
+			if cor == "" {
+				cor = "#030d4f"
+			}
+			cg = &CategoriaGasto{Categoria: categoria, CorHex: cor, Carteiras: make(map[string]int64)}
+			gastosCatMap[categoria] = cg
+		}
+		cg.Total += valor
+		cg.Carteiras[carteira] += valor
+	}
 	var totalDespesasMes int64
 	var contasPendentes []models.Expense
 
@@ -92,21 +122,18 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 		total := exp.ValorTotalCentavos
 		totalDespesasMes += total
 
-		cg, ok := gastosCatMap[exp.Categoria]
-		if !ok {
-			cor := catColorMap[exp.Categoria]
-			if cor == "" {
-				cor = "#030d4f"
+		if itens, ok := itensPorDespesa[exp.ID]; ok {
+			restante := total
+			for _, it := range itens {
+				somarCategoria(it.Categoria, exp.MetodoCarteira, it.ValorCentavos)
+				restante -= it.ValorCentavos
 			}
-			cg = &CategoriaGasto{
-				Categoria: exp.Categoria,
-				CorHex:    cor,
-				Carteiras: make(map[string]int64),
+			if restante != 0 {
+				somarCategoria(exp.Categoria, exp.MetodoCarteira, restante) // juros, IOF ou diferença de arredondamento
 			}
-			gastosCatMap[exp.Categoria] = cg
+		} else {
+			somarCategoria(exp.Categoria, exp.MetodoCarteira, total)
 		}
-		cg.Total += total
-		cg.Carteiras[exp.MetodoCarteira] += total
 
 		if exp.MetodoCarteira == "Livre" {
 			totalDespesasLivre += total
@@ -141,6 +168,9 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 	// 2. Gastos por Categoria com percentual
 	var listaGastos []CategoriaGasto
 	for _, cg := range gastosCatMap {
+		if cg.Total <= 0 {
+			continue
+		}
 		if totalDespesasMes > 0 {
 			cg.Percentual = math.Round((float64(cg.Total)/float64(totalDespesasMes))*1000) / 10
 		}

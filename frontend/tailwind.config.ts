@@ -17,10 +17,12 @@ export default {
         color3: '#fb0c06',
         color4: '#030d4f',
         color5: '#ceecef',
-        surface: '#ffffff'
+        surface: '#ffffff',
+        brand: { DEFAULT: '#030d4f', soft: '#e8eaf3' }
       },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif']
+        sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+        ui: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif']
       },
       borderRadius: {
         '3xl': '1.75rem',

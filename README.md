@@ -1,6 +1,8 @@
-# RH - DIGITAL
+# Hi-Finance
 
-Aplicação local de alta performance composta por **Talent Hub** (perfis e currículos com exportação PDF e DOCX nativos), **Módulo Financeiro e Planejamento** (saldos por carteira, metas futuras e gráfico donut de categorias) e **Lista de Afazeres**.
+Aplicação local de controle financeiro pessoal: saldos por carteira, contas pagas e a pagar, cartões e faturas, metas futuras, gráfico de categorias e **importação de extratos bancários mensais (OFX e CSV)**.
+
+> O módulo **Talent Hub** (currículos) está em stand-by: o código continua no projeto e pode ser acessado em `/talent-hub`, mas não aparece na navegação.
 
 Construído com **Go (Fiber v2, GORM, SQLite sem CGO)** no backend e **Nuxt 3 (Vue 3, TypeScript, Tailwind CSS, Pinia, Chart.js)** no frontend em formato **Bento Grid** estilo Apple / macOS.
 
@@ -9,7 +11,7 @@ Construído com **Go (Fiber v2, GORM, SQLite sem CGO)** no backend e **Nuxt 3 (V
 ## 🧭 Estrutura do Projeto
 
 ```
-RH-DIGITAL/
+Hi-Finance/
 ├── CONTRATO.md           # Especificação e regras de negócio da aplicação
 ├── backend/              # API em Go Fiber v2 com SQLite sem CGO
 │   ├── cmd/server/       # Servidor principal (porta 8081 / configurável via PORT)
@@ -20,7 +22,7 @@ RH-DIGITAL/
 ├── frontend/             # SPA Nuxt 3 com Bento Grid
 │   ├── components/       # Componentes Bento, modais e formulários dinâmicos
 │   ├── composables/      # Camada de API, formatação de moeda BRL e toasts
-│   ├── pages/            # Talent Hub (/) e Financeiro (/financeiro)
+│   ├── pages/            # Financeiro (/financeiro) e Talent Hub em stand-by (/talent-hub)
 │   └── stores/           # Gerenciamento de estado reativo via Pinia
 └── RELATORIOS/           # Registros de auditoria e conformidade técnica
 ```

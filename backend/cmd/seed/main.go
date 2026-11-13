@@ -3,12 +3,12 @@ package main
 import (
 	"log"
 
-	"rh-digital/internal/database"
-	"rh-digital/internal/models"
+	"hi-finance/internal/database"
+	"hi-finance/internal/models"
 )
 
 func main() {
-	db := database.InitDB("rh_digital.db")
+	db := database.InitDB("hi_finance.db")
 
 	log.Println("🌱 Inicializando dados básicos do usuário...")
 

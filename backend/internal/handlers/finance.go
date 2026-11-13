@@ -8,8 +8,8 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"gorm.io/gorm"
 
-	"rh-digital/internal/models"
-	"rh-digital/internal/services/finance"
+	"hi-finance/internal/models"
+	"hi-finance/internal/services/finance"
 )
 
 type FinanceHandler struct {

@@ -139,11 +139,14 @@ import { X, User, Camera } from 'lucide-vue-next'
 import { useProfilesStore, type Profile } from '~/stores/profiles'
 import { useToast } from '~/composables/useToast'
 import { useApi } from '~/composables/useApi'
+import { useScrollLock } from '~/composables/useScrollLock'
 
 const props = defineProps<{
   isOpen: boolean
   profileToEdit?: Profile | null
 }>()
+
+useScrollLock(() => props.isOpen)
 
 const emit = defineEmits<{
   (e: 'close'): void

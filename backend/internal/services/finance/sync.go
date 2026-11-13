@@ -8,7 +8,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"rh-digital/internal/models"
+	"hi-finance/internal/models"
 )
 
 // SyncMonth sincroniza de forma idempotente as rendas fixas e despesas recorrentes do mês anterior.

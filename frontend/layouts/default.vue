@@ -5,9 +5,9 @@
       <div class="max-w-7xl mx-auto bg-surface/90 backdrop-blur-xl border border-slate-200/70 shadow-bento rounded-3xl px-5 py-3.5 flex items-center justify-between gap-4">
         
         <!-- Esquerda: Avatar e Identificação do Perfil Ativo -->
-        <div class="flex items-center gap-3 min-w-0">
+        <div class="flex items-center gap-3.5 min-w-0">
           <div class="relative group cursor-pointer" @click="openProfileModalEdit">
-            <div class="w-11 h-11 rounded-2xl bg-color5 border-2 border-white shadow-sm overflow-hidden flex items-center justify-center text-color4 font-bold">
+            <div class="w-18 h-18 rounded-full bg-color5 border-2 border-white shadow-md overflow-hidden flex items-center justify-center text-color4 font-extrabold text-base transition group-hover:scale-105">
               <img
                 v-if="profilesStore.activeProfile?.fotoUrl"
                 :src="api.getFileUrl(profilesStore.activeProfile.fotoUrl)"
@@ -17,9 +17,9 @@
               <span v-else-if="profilesStore.activeProfile">
                 {{ getIniciais(profilesStore.activeProfile.nomeCompleto) }}
               </span>
-              <User v-else class="w-5 h-5 text-slate-400" />
+              <User v-else class="w-8 h-8 text-slate-400" />
             </div>
-            <div class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white" />
+            <div class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white shadow-xs" />
           </div>
 
           <div class="min-w-0">
@@ -45,9 +45,9 @@
         <!-- Centro: Navegação em Pílulas (Pill Navigation) -->
         <nav class="hidden md:flex items-center p-1.5 bg-color1/70 border border-slate-200/50 rounded-full shadow-inner gap-1">
           <NuxtLink
-            to="/"
+            to="/talent-hub"
             class="px-5 py-2 rounded-full text-xs font-bold transition flex items-center gap-2"
-            :class="isRoute('/') ? 'bg-color2 text-color4 shadow-sm' : 'text-slate-600 hover:text-color4 hover:bg-white/50'"
+            :class="isRoute('/talent-hub') ? 'bg-color2 text-color4 shadow-sm' : 'text-slate-600 hover:text-color4 hover:bg-white/50'"
           >
             <FileText class="w-4 h-4" />
             <span>Currículos</span>
@@ -65,22 +65,6 @@
 
         <!-- Direita: Ações Rápidas -->
         <div class="flex items-center gap-2">
-          <!-- Botão Tarefas com Badge -->
-          <button
-            @click="tasksStore.togglePanel()"
-            class="relative px-3.5 py-2 rounded-full bg-color1 hover:bg-slate-200/80 text-color4 text-xs font-bold transition flex items-center gap-1.5 active:scale-95"
-            aria-label="Abrir afazeres"
-          >
-            <CheckSquare class="w-4 h-4" />
-            <span class="hidden sm:inline">Afazeres</span>
-            <span
-              v-if="pendentesCount > 0"
-              class="w-5 h-5 rounded-full bg-color3 text-white text-[10px] font-bold flex items-center justify-center ml-0.5"
-            >
-              {{ pendentesCount }}
-            </span>
-          </button>
-
           <!-- Botão Novo Perfil -->
           <button
             @click="openProfileModalNew"
@@ -96,9 +80,9 @@
       <div class="md:hidden flex justify-center mt-3">
         <nav class="flex items-center p-1 bg-surface border border-slate-200/80 rounded-full shadow-md gap-1">
           <NuxtLink
-            to="/"
+            to="/talent-hub"
             class="px-4 py-1.5 rounded-full text-xs font-bold transition"
-            :class="isRoute('/') ? 'bg-color2 text-color4' : 'text-slate-500'"
+            :class="isRoute('/talent-hub') ? 'bg-color2 text-color4' : 'text-slate-500'"
           >
             Currículos
           </NuxtLink>
@@ -119,7 +103,6 @@
     </main>
 
     <!-- Componentes Globais -->
-    <TasksDrawer />
     <ToastContainer />
     <ProfileModal
       :is-open="isProfileModalOpen"
@@ -131,27 +114,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { User, FileText, Wallet, CheckSquare, UserPlus } from 'lucide-vue-next'
+import { User, FileText, Wallet, UserPlus } from 'lucide-vue-next'
 import { useProfilesStore, type Profile } from '~/stores/profiles'
-import { useTasksStore } from '~/stores/tasks'
 import { useApi } from '~/composables/useApi'
-import TasksDrawer from '~/components/tasks/TasksDrawer.vue'
 import ToastContainer from '~/components/ToastContainer.vue'
 import ProfileModal from '~/components/talenthub/ProfileModal.vue'
 
 const route = useRoute()
 const profilesStore = useProfilesStore()
-const tasksStore = useTasksStore()
 const api = useApi()
 
 const isProfileModalOpen = ref(false)
 const profileToEdit = ref<Profile | null>(null)
-
-const pendentesCount = computed(() => {
-  return tasksStore.tasks.filter(t => !t.concluida).length
-})
 
 function isRoute(path: string) {
   return route.path === path
@@ -193,6 +169,5 @@ function onProfileSaved(profile: Profile) {
 
 onMounted(async () => {
   await profilesStore.fetchProfiles()
-  await tasksStore.fetchTasks()
 })
 </script>

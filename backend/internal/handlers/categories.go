@@ -6,7 +6,7 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 
-	"rh-digital/internal/models"
+	"hi-finance/internal/models"
 )
 
 // GetConfig retorna as preferências de carteiras e módulos financeiros.

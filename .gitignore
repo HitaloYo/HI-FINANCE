@@ -28,6 +28,8 @@ backend/seed
 # Arquivos de Upload locais (preserva pasta via .gitkeep)
 backend/uploads/avatars/*
 !backend/uploads/avatars/.gitkeep
+backend/uploads/receipts/*
+!backend/uploads/receipts/.gitkeep
 
 # Ambientes e Segredos
 .env
@@ -40,3 +42,9 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+# Extratos bancarios (dados pessoais)
+/extratos/
+*.ofx
+backend/uploads/statements/*
+!backend/uploads/statements/.gitkeep

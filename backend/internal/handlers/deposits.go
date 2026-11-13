@@ -8,7 +8,7 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 
-	"rh-digital/internal/models"
+	"hi-finance/internal/models"
 )
 
 // ListGoalDeposits retorna todos os aportes mensais registrados para uma meta.
