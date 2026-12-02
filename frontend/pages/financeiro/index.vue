@@ -37,7 +37,7 @@
       <NuxtLink to="/financeiro/extratos" class="btn-sec shrink-0">Importar extrato</NuxtLink>
     </div>
 
-    <div class="grid lg:grid-cols-5 gap-6">
+    <div class="grid lg:grid-cols-5 gap-6 items-start">
       <!-- Próximas contas -->
       <FinUiPainel class="lg:col-span-3" titulo="Contas a pagar" sem-padding>
         <template #acoes>
@@ -56,21 +56,14 @@
         <FinUiVazio v-else titulo="Nada a pagar neste mês" />
       </FinUiPainel>
 
-      <!-- Gastos por categoria -->
-      <FinUiPainel class="lg:col-span-2" titulo="Gastos por categoria" :subtitulo="`Total: ${store.hideSensitiveValues ? 'R$ •••' : formatBRL(s.totalDespesasMes || 0)}`">
-        <ul v-if="s.gastosPorCategoria?.length" class="space-y-3">
-          <li v-for="g in s.gastosPorCategoria" :key="g.categoria">
-            <div class="flex justify-between text-sm">
-              <span class="truncate pr-2">{{ formatCategoriaLabel(g.categoria) }}</span>
-              <span class="text-slate-600 shrink-0"><FinUiValor :centavos="g.total" /> <span class="text-xs text-slate-400 ml-1">{{ g.percentual.toFixed(0) }}%</span></span>
-            </div>
-            <div class="h-1.5 bg-slate-100 rounded mt-1">
-              <div class="h-1.5 rounded" :style="{ width: Math.max(2, g.percentual) + '%', backgroundColor: g.corHex || '#64748b' }" />
-            </div>
-          </li>
-        </ul>
-        <FinUiVazio v-else titulo="Sem gastos neste mês" />
-      </FinUiPainel>
+      <!-- Cartões alternando com animação -->
+      <FinCartoesCarrossel
+        class="lg:col-span-2"
+        :cartoes="cartoes"
+        :mes="store.currentMonth"
+        :carregando="carregandoCartoes"
+        @atualizado="carregarCartoes"
+      />
     </div>
 
     <div class="grid lg:grid-cols-5 gap-6">
@@ -92,31 +85,47 @@
         <FinUiVazio v-else titulo="Nenhuma receita neste mês" texto="Cadastre seu salário marcando “Recebo todo mês” para ele aparecer automaticamente nos próximos meses." />
       </FinUiPainel>
 
-      <!-- Metas -->
-      <FinUiPainel class="lg:col-span-2" titulo="Metas" :subtitulo="s.comprasFuturas.length ? `Guardado: ${store.hideSensitiveValues ? 'R$ •••' : formatBRL(s.totalReservado)}` : ''">
-        <template #acoes>
-          <NuxtLink to="/financeiro/metas" class="text-sm text-brand hover:underline">Ver</NuxtLink>
-        </template>
-        <ul v-if="s.comprasFuturas.length" class="space-y-3">
-          <li v-for="m in s.comprasFuturas.slice(0, 4)" :key="m.id">
+      <!-- Gastos por categoria -->
+      <FinUiPainel class="lg:col-span-2" titulo="Gastos por categoria" :subtitulo="`Total: ${store.hideSensitiveValues ? 'R$ •••' : formatBRL(s.totalDespesasMes || 0)}`">
+        <ul v-if="s.gastosPorCategoria?.length" class="space-y-3">
+          <li v-for="g in s.gastosPorCategoria" :key="g.categoria">
             <div class="flex justify-between text-sm">
-              <span class="truncate pr-2">{{ m.itemDesejado }}</span>
-              <span class="text-slate-500 shrink-0">{{ (m.percentualReservado || 0).toFixed(0) }}%</span>
+              <span class="truncate pr-2">{{ formatCategoriaLabel(g.categoria) }}</span>
+              <span class="text-slate-600 shrink-0"><FinUiValor :centavos="g.total" /> <span class="text-xs text-slate-400 ml-1">{{ g.percentual.toFixed(0) }}%</span></span>
             </div>
-            <div class="h-1.5 bg-slate-100 rounded mt-1"><div class="h-1.5 rounded bg-brand" :style="{ width: (m.percentualReservado || 0) + '%' }" /></div>
+            <div class="h-1.5 bg-slate-100 rounded mt-1">
+              <div class="h-1.5 rounded" :style="{ width: Math.max(2, g.percentual) + '%', backgroundColor: g.corHex || '#64748b' }" />
+            </div>
           </li>
         </ul>
-        <FinUiVazio v-else titulo="Nenhuma meta" texto="Crie uma reserva de emergência ou uma meta de compra." />
+        <FinUiVazio v-else titulo="Sem gastos neste mês" />
       </FinUiPainel>
     </div>
+
+    <!-- Metas -->
+    <FinUiPainel titulo="Metas" :subtitulo="s.comprasFuturas.length ? `Guardado: ${store.hideSensitiveValues ? 'R$ •••' : formatBRL(s.totalReservado)}` : ''">
+      <template #acoes>
+        <NuxtLink to="/financeiro/metas" class="text-sm text-brand hover:underline">Ver</NuxtLink>
+      </template>
+      <ul v-if="s.comprasFuturas.length" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <li v-for="m in s.comprasFuturas.slice(0, 4)" :key="m.id">
+          <div class="flex justify-between text-sm">
+            <span class="truncate pr-2">{{ m.itemDesejado }}</span>
+            <span class="text-slate-500 shrink-0">{{ (m.percentualReservado || 0).toFixed(0) }}%</span>
+          </div>
+          <div class="h-1.5 bg-slate-100 rounded mt-1"><div class="h-1.5 rounded bg-brand" :style="{ width: (m.percentualReservado || 0) + '%' }" /></div>
+        </li>
+      </ul>
+      <FinUiVazio v-else titulo="Nenhuma meta" texto="Crie uma reserva de emergência ou uma meta de compra." />
+    </FinUiPainel>
   </div>
   <div v-else class="text-sm text-slate-500 py-10 text-center">Carregando…</div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { Plus } from 'lucide-vue-next'
-import { useFinanceStore } from '~/stores/finance'
+import { useFinanceStore, type CreditCard } from '~/stores/finance'
 import { useStatementsStore } from '~/stores/statements'
 import { useFinUI } from '~/composables/useFinUI'
 import { useCarteiras } from '~/composables/useCarteiras'
@@ -133,6 +142,19 @@ const ui = useFinUI()
 const toast = useToast()
 const { nomeCarteira } = useCarteiras()
 const s = computed(() => store.summary)
+const cartoes = ref<CreditCard[]>([])
+const carregandoCartoes = ref(true)
+
+async function carregarCartoes() {
+  carregandoCartoes.value = true
+  try {
+    cartoes.value = await store.fetchCards()
+  } catch {
+    cartoes.value = []
+  } finally {
+    carregandoCartoes.value = false
+  }
+}
 
 const totalAPagar = computed(() => (s.value?.contasPendentes || []).reduce((t, c) => t + c.valorTotalCentavos, 0))
 const vencidas = computed(() => (s.value?.contasPendentes || []).filter(c => diasAte(c.dataVencimento) < 0))
@@ -154,5 +176,9 @@ async function pagar(id: number) {
   toast.success('Conta marcada como paga')
 }
 
-onMounted(() => { extratos.fetchAll().catch(() => {}) })
+watch(() => store.currentMonth, () => { carregarCartoes() })
+onMounted(() => {
+  extratos.fetchAll().catch(() => {})
+  carregarCartoes()
+})
 </script>

@@ -1,5 +1,10 @@
 <template>
   <FinUiModal :open="true" :titulo="editando ? 'Editar cartão' : 'Novo cartão'" @close="$emit('close')">
+    <div class="mb-4 rounded-xl bg-slate-100 p-3">
+      <div class="max-w-[340px] mx-auto">
+        <FinCartaoCarteira :cartao="cartaoPreview" acabamento="clean" ocultar-acoes />
+      </div>
+    </div>
     <form id="form-cartao" class="space-y-4" @submit.prevent="salvar">
       <div class="grid grid-cols-3 gap-3">
         <div class="col-span-2">
@@ -76,6 +81,11 @@ const f = reactive({
   diaVencimento: p.diaVencimento || 10,
   corHex: p.corHex || '#820ad1'
 })
+
+const cartaoPreview = computed(() => ({
+  ...f,
+  nome: f.nome.trim() || 'Nome do cartão'
+}))
 
 const salvando = ref(false)
 async function salvar() {

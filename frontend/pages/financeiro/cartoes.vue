@@ -25,27 +25,17 @@
 
     <div v-if="carregando && !cartoes.length" class="text-sm text-slate-500">Carregando…</div>
 
-    <div v-else-if="cartoes.length" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      <article v-for="c in cartoes" :key="c.id" class="bg-white border border-slate-200 rounded-lg overflow-hidden">
-        <header class="flex items-start justify-between gap-3 px-4 py-3 border-l-4" :style="{ borderLeftColor: c.corHex || '#030d4f' }">
-          <div class="min-w-0">
-            <h3 class="text-sm font-semibold text-slate-900 truncate">{{ c.nome }}</h3>
-            <p class="text-xs text-slate-500">
-              {{ [c.bandeira, c.ultimosDigitos ? `final ${c.ultimosDigitos}` : ''].filter(Boolean).join(' · ') || 'Cartão de crédito' }}
-            </p>
-          </div>
-          <button type="button" class="btn-icone -mr-2" :aria-label="`Editar ${c.nome}`" @click="ui.abrir('cartao', { ...c, aoSalvar: carregar })">
-            <Pencil class="w-4 h-4" />
-          </button>
-        </header>
+    <div v-else-if="cartoes.length" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3 items-start">
+      <article v-for="c in cartoes" :key="c.id" class="bg-white border border-slate-200 rounded-2xl p-3 space-y-3">
+        <FinCartaoCarteira
+          :cartao="c"
+          acabamento="clean"
+          :label-cta="fatura(c) ? 'Editar fatura' : 'Lançar fatura'"
+          @editar="ui.abrir('cartao', { ...c, aoSalvar: carregar })"
+          @acao-principal="ui.abrir('fatura', { cartao: c, fatura: fatura(c), aoSalvar: carregar })"
+        />
 
-        <dl class="grid grid-cols-3 gap-2 px-4 pb-3 text-xs">
-          <div><dt class="text-slate-500">Limite</dt><dd><FinUiValor :centavos="c.limiteCentavos" class="text-sm" /></dd></div>
-          <div><dt class="text-slate-500">Fecha dia</dt><dd class="text-sm tabular-nums">{{ c.diaFechamento }}</dd></div>
-          <div><dt class="text-slate-500">Vence dia</dt><dd class="text-sm tabular-nums">{{ c.diaVencimento }}</dd></div>
-        </dl>
-
-        <div class="border-t border-slate-200 px-4 py-3">
+        <div class="px-1 pb-1">
           <template v-if="fatura(c)">
             <div class="flex items-center justify-between gap-3">
               <div>
@@ -70,8 +60,8 @@
                 <span>{{ compras[fatura(c)!.id] ? 'Esconder compras' : `Ver ${fatura(c)!.qtdItens} compras` }}</span>
                 <ChevronDown class="w-4 h-4 transition-transform" :class="compras[fatura(c)!.id] ? 'rotate-180' : ''" />
               </button>
-              <ul v-if="compras[fatura(c)!.id]" class="mt-2 -mx-4 divide-y divide-slate-100 border-t border-slate-100">
-                <li v-for="it in compras[fatura(c)!.id]" :key="it.id" class="px-4 py-2">
+              <ul v-if="compras[fatura(c)!.id]" class="mt-2 -mx-1 divide-y divide-slate-100 border-t border-slate-100">
+                <li v-for="it in compras[fatura(c)!.id]" :key="it.id" class="px-1 py-2">
                   <div class="flex items-baseline justify-between gap-2 text-sm">
                     <span class="min-w-0 truncate">{{ it.descricao }}<span v-if="it.parcela" class="text-slate-500"> · {{ it.parcela }}</span></span>
                     <FinUiValor :centavos="it.valorCentavos" class="shrink-0" :class="it.valorCentavos < 0 ? 'text-emerald-700' : ''" />
@@ -87,9 +77,8 @@
               <p v-if="compras[fatura(c)!.id]" class="mt-2 text-xs text-slate-500">A categoria escolhida vale também para compras iguais e para as próximas faturas.</p>
             </template>
           </template>
-          <div v-else class="flex items-center justify-between gap-3">
+          <div v-else class="flex items-center justify-between gap-3 py-1">
             <p class="text-sm text-slate-500">Sem fatura lançada em {{ mesCurto(fin.currentMonth) }}.</p>
-            <button type="button" class="btn-sec h-8" @click="ui.abrir('fatura', { cartao: c, aoSalvar: carregar })">Lançar fatura</button>
           </div>
         </div>
       </article>
@@ -111,7 +100,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { ChevronDown, Pencil, Plus } from 'lucide-vue-next'
+import { ChevronDown, Plus } from 'lucide-vue-next'
 import { useStatementsStore, type InvoiceItem } from '~/stores/statements'
 import { formatCategoriaLabel } from '~/utils/categoriaLabel'
 import { useFinanceStore, type CreditCard } from '~/stores/finance'
