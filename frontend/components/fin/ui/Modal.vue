@@ -31,10 +31,10 @@ import { computed, onBeforeUnmount, onMounted, toRef } from 'vue'
 import { X } from 'lucide-vue-next'
 import { useScrollLock } from '~/composables/useScrollLock'
 
-const props = withDefaults(defineProps<{ open: boolean; titulo: string; subtitulo?: string; tamanho?: 'sm' | 'md' | 'lg' }>(), { tamanho: 'md' })
+const props = withDefaults(defineProps<{ open: boolean; titulo: string; subtitulo?: string; tamanho?: 'sm' | 'md' | 'lg' | 'xl' }>(), { tamanho: 'md' })
 const emit = defineEmits<{ (e: 'close'): void }>()
 
-const largura = computed(() => ({ sm: 'sm:max-w-sm', md: 'sm:max-w-lg', lg: 'sm:max-w-3xl' })[props.tamanho])
+const largura = computed(() => ({ sm: 'sm:max-w-sm', md: 'sm:max-w-lg', lg: 'sm:max-w-3xl', xl: 'sm:max-w-4xl' })[props.tamanho])
 useScrollLock(toRef(props, 'open'))
 
 function onKey(e: KeyboardEvent) {
