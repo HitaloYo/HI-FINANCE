@@ -2,6 +2,8 @@
 
 Aplicação local de finanças pessoais em reais (BRL), com visão mensal de saldos, receitas, despesas e gastos por categoria.
 
+## Funcionalidades principais 
+
 - Acompanhe saldos por carteira, contas pagas e a pagar, cartões de crédito e faturas.
 - Organize metas financeiras, reservas e aportes.
 - Importe extratos bancários e faturas de cartão em OFX ou CSV, inclusive em lote. A importação distribui os arquivos por mês, ignora movimentações de extrato já importadas e permite atualizar faturas em aberto ao reenviá-las.
