@@ -1,6 +1,6 @@
 # Hi-Finance
 
-Aplicação local de finanças pessoais em reais (BRL), com visão mensal de saldos, receitas, despesas e gastos por categoria.
+Aplicação local de finanças pessoais em reais (BRL), com visão mensal de saldos, receitas, despesas e gastos por categoria e controle de faturas.
 
 ## Funcionalidades principais 
 
