@@ -30,6 +30,11 @@ func bancoArquivo(t *testing.T) *gorm.DB {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		if sqlDB, err := db.DB(); err == nil {
+			_ = sqlDB.Close()
+		}
+	})
 	if err := db.AutoMigrate(&models.Expense{}, &models.Income{}, &models.CreditCard{}, &models.CreditCardInvoice{},
 		&models.CreditCardInvoiceItem{}, &models.ExpenseCategory{}, &models.StatementImport{},
 		&models.StatementTransaction{}, &models.StatementRule{}); err != nil {

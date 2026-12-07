@@ -15,7 +15,11 @@ import (
 
 func main() {
 	// 1. Conexão com o banco SQLite e migrações
-	db := database.InitDB("hi_finance.db")
+	dbPath := os.Getenv("DB_PATH")
+	if dbPath == "" {
+		dbPath = "hi_finance.db"
+	}
+	db := database.InitDB(dbPath)
 
 	// 2. Instância do Fiber com configurações de erro
 	app := fiber.New(fiber.Config{
