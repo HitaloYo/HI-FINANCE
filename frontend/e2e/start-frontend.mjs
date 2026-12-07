@@ -12,7 +12,9 @@ const child = spawn(npmCmd, ['run', 'dev', '--', '--port', '3001', '--host', '12
     ...process.env,
     NUXT_PUBLIC_API_BASE: 'http://127.0.0.1:8082'
   },
-  stdio: 'inherit'
+  stdio: 'inherit',
+  // No Windows, o Node >= 18.20.2 recusa executar .cmd sem shell (EINVAL).
+  shell: process.platform === 'win32'
 })
 
 const encerrar = () => {
