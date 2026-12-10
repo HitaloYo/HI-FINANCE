@@ -36,6 +36,7 @@ func novoAppIntegracao(t *testing.T) (*fiber.App, *gorm.DB) {
 	fin.Post("/incomes", finHandler.CreateIncome)
 	fin.Get("/expenses", finHandler.ListExpenses)
 	fin.Post("/expenses", finHandler.CreateExpense)
+	fin.Put("/expenses/:id", finHandler.UpdateExpense)
 	fin.Patch("/expenses/:id/toggle-paid", finHandler.ToggleExpensePaid)
 	fin.Get("/cards", finHandler.ListCards)
 	fin.Post("/cards", finHandler.CreateCard)

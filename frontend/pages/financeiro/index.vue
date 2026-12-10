@@ -5,7 +5,10 @@
       <div class="bg-white p-4">
         <p class="text-xs text-slate-500">Saldo na conta</p>
         <p class="text-xl font-semibold mt-1" :class="s.saldoLivre < 0 ? 'text-rose-700' : ''"><FinUiValor :centavos="s.saldoLivre" /></p>
-        <p class="text-xs text-slate-500 mt-1">recebido − pago neste mês</p>
+        <p v-if="s.saldoAnteriorLivre" class="text-xs text-slate-500 mt-1">
+          anterior <FinUiValor :centavos="s.saldoAnteriorLivre" /> · mês <FinUiValor :centavos="s.resultadoMesLivre" sinal />
+        </p>
+        <p v-else class="text-xs text-slate-500 mt-1">recebido - pago neste mês</p>
       </div>
       <div class="bg-white p-4">
         <p class="text-xs text-slate-500">Previsão para o fim do mês</p>

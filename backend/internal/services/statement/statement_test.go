@@ -227,3 +227,83 @@ func TestMesEscolhidoFiltraLinhas(t *testing.T) {
 		t.Fatalf("esperava só a linha de fevereiro, veio %+v", fev.Transacoes)
 	}
 }
+
+func TestConciliacaoRendaJaRecebidaETotaisEfetivos(t *testing.T) {
+	db := novoBanco(t)
+
+	// Renda já marcada como recebida no mesmo dia: deve vincular sem duplicar.
+	socio := models.Income{
+		Descricao: "SOCIO TORCEDOR", ValorCentavos: 10000, Tipo: "Fixa",
+		CategoriaCarteira: "Extra", DiaRecebimento: 17, MesReferencia: "2026-11", Recebido: true,
+	}
+	// Renda de vale (VA) no mesmo mês e valor: nunca deve vincular a crédito bancário.
+	vale := models.Income{
+		Descricao: "TICKET", ValorCentavos: 25000, Tipo: "Fixa",
+		CategoriaCarteira: "VA", DiaRecebimento: 18, MesReferencia: "2026-11", Recebido: false,
+	}
+	// Renda já recebida em data distante (>1 dia): não deve vincular para não ocultar outro Pix.
+	distante := models.Income{
+		Descricao: "FREELA", ValorCentavos: 10000, Tipo: "Avulsa",
+		CategoriaCarteira: "Extra", DiaRecebimento: 5, MesReferencia: "2026-11", Recebido: true,
+	}
+	db.Create(&socio)
+	db.Create(&vale)
+	db.Create(&distante)
+
+	ofx := `OFXHEADER:100
+DATA:OFXSGML
+<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS>
+<BANKACCTFROM><BANKID>0260<ACCTID>73203325-9</BANKACCTFROM>
+<BANKTRANLIST>
+<STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20261117000000[-3:BRT]<TRNAMT>100.00<FITID>r1<MEMO>Transferência recebida pelo Pix - GLAUCO - •••.111.222-••</STMTTRN>
+<STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20261118000000[-3:BRT]<TRNAMT>250.00<FITID>r2<MEMO>Transferência recebida pelo Pix - PARENTE - •••.333.444-••</STMTTRN>
+<STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20261125000000[-3:BRT]<TRNAMT>100.00<FITID>r3<MEMO>Transferência recebida pelo Pix - OUTRO - •••.555.666-••</STMTTRN>
+<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261128000000[-3:BRT]<TRNAMT>-690.00<FITID>r4<MEMO>Aplicação RDB</STMTTRN>
+<STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20261129000000[-3:BRT]<TRNAMT>690.00<FITID>r5<MEMO>Resgate RDB</STMTTRN>
+</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>`
+
+	imp, err := Importar(db, "nov.ofx", []byte(ofx), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	porChave := map[string]models.StatementTransaction{}
+	for _, l := range imp.Transacoes {
+		porChave[l.Chave] = l
+	}
+
+	if l := porChave["id:r1"]; l.Acao != models.AcaoVincular || l.IncomeID == nil || *l.IncomeID != socio.ID {
+		t.Fatalf("r1 deveria vincular a SOCIO TORCEDOR (id=%d), veio %+v", socio.ID, l)
+	}
+	if l := porChave["id:r2"]; l.Acao != models.AcaoRenda || l.IncomeID != nil {
+		t.Fatalf("r2 não deve vincular a vale VA, veio %+v", l)
+	}
+	if l := porChave["id:r3"]; l.Acao != models.AcaoRenda || l.IncomeID != nil {
+		t.Fatalf("r3 em data distante não deve vincular a renda já recebida, veio %+v", l)
+	}
+	// TotalEntradas deve ignorar o Resgate RDB de 690,00 (fica 100 + 250 + 100 = 450,00) e TotalSaidas deve ignorar Aplicação RDB (0).
+	if imp.TotalEntradas != 45000 || imp.TotalSaidas != 0 {
+		t.Fatalf("totais efetivos errados: entradas=%d saidas=%d; quero 45000 e 0", imp.TotalEntradas, imp.TotalSaidas)
+	}
+
+	// Ao marcar r3 como ignorar na revisão, TotalEntradas do extrato deve cair para 350,00.
+	ign := models.AcaoIgnorar
+	if _, err := AtualizarLinha(db, porChave["id:r3"].ID, AlteracaoLinha{Acao: &ign}); err != nil {
+		t.Fatal(err)
+	}
+	var atualizado models.StatementImport
+	db.First(&atualizado, imp.ID)
+	if atualizado.TotalEntradas != 35000 {
+		t.Fatalf("total_entradas não recalculou ao ignorar linha: %d", atualizado.TotalEntradas)
+	}
+
+	// Aplicar não deve duplicar SOCIO TORCEDOR; apenas r2 cria nova renda.
+	criados, err := Aplicar(db, imp.ID)
+	if err != nil || criados != 1 {
+		t.Fatalf("aplicar: criados=%d err=%v (esperava 1)", criados, err)
+	}
+	var totalRendas int64
+	db.Model(&models.Income{}).Count(&totalRendas)
+	if totalRendas != 4 {
+		t.Fatalf("esperava 4 rendas no banco (3 iniciais + 1 nova), veio %d", totalRendas)
+	}
+}

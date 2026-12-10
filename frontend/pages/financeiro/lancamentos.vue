@@ -20,9 +20,23 @@
       <a :href="store.exportPdfUrl()" target="_blank" rel="noopener" class="btn-sec sm:ml-auto"><Download class="w-4 h-4" /> PDF do mês</a>
     </div>
 
-    <div class="flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
-      <span>Entradas: <FinUiValor :centavos="totais.entradas" sinal tipo="entrada" /></span>
-      <span>Saídas: <FinUiValor :centavos="totais.saidas" sinal tipo="saida" /></span>
+    <div class="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm text-slate-600">
+      <span>
+        Entradas (conta):
+        <template v-if="totais.entradasContaRecebidas === 0 && totais.entradasContaPendentes > 0">
+          <FinUiValor :centavos="totais.entradasContaPendentes" sinal tipo="entrada" />
+          <span class="text-xs text-slate-500 ml-1">(a receber)</span>
+        </template>
+        <template v-else>
+          <FinUiValor :centavos="totais.entradasContaRecebidas" sinal tipo="entrada" />
+          <span v-if="totais.entradasContaPendentes > 0" class="text-xs text-slate-500 ml-1">
+            (+ <FinUiValor :centavos="totais.entradasContaPendentes" /> a receber)
+          </span>
+        </template>
+      </span>
+      <span v-if="totais.entradasVales > 0">Vales: <FinUiValor :centavos="totais.entradasVales" sinal tipo="entrada" /></span>
+      <span>Saídas (conta): <FinUiValor :centavos="totais.saidasConta" sinal tipo="saida" /></span>
+      <span v-if="totais.saidasVales > 0">Saídas (vales): <FinUiValor :centavos="totais.saidasVales" sinal tipo="saida" /></span>
       <span>{{ linhas.length }} lançamento{{ linhas.length === 1 ? '' : 's' }}</span>
     </div>
 
@@ -81,6 +95,7 @@ import { useFinUI } from '~/composables/useFinUI'
 import { useCarteiras } from '~/composables/useCarteiras'
 import { formatCategoriaLabel } from '~/utils/categoriaLabel'
 import { diaMes, diasAte } from '~/utils/datas'
+import { calcularTotaisLancamentos } from '~/utils/totaisLancamentos'
 
 definePageMeta({ layout: 'financas' })
 
@@ -133,10 +148,7 @@ const linhas = computed(() => {
     (!categoria.value || l.categoria === categoria.value)
   )
 })
-const totais = computed(() => ({
-  entradas: linhas.value.filter(l => l.tipo === 'entrada').reduce((s, l) => s + l.valor, 0),
-  saidas: linhas.value.filter(l => l.tipo === 'saida').reduce((s, l) => s + l.valor, 0)
-}))
+const totais = computed(() => calcularTotaisLancamentos(linhas.value))
 
 function editar(l: Linha) {
   ui.abrir(l.tipo === 'entrada' ? 'receita' : 'despesa', l.original)

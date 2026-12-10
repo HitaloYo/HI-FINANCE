@@ -75,17 +75,13 @@ func Importar(db *gorm.DB, nomeArquivo string, dados []byte, mesInformado string
 			imp.QtdDuplicadas++
 			continue
 		}
-		if t.ValorCentavos > 0 {
-			imp.TotalEntradas += t.ValorCentavos
-		} else {
-			imp.TotalSaidas += -t.ValorCentavos
-		}
 		linhas = append(linhas, ctx.sugerir(t, ext.Conta))
 	}
 	if len(linhas) == 0 {
 		return nil, ErrNadaNovo
 	}
 	marcarIdaEVolta(linhas)
+	imp.TotalEntradas, imp.TotalSaidas = somarTotaisEfetivos(linhas)
 
 	err = db.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(imp).Error; err != nil {
@@ -135,7 +131,7 @@ func novoContexto(db *gorm.DB) *contexto {
 
 	limite := time.Now().AddDate(-1, 0, 0).Format("2006-01")
 	db.Where("mes_referencia >= ? AND (metodo_carteira = ? OR metodo_carteira = '')", limite, "Livre").Find(&c.despesas)
-	db.Where("mes_referencia >= ?", limite).Find(&c.rendas)
+	db.Where("mes_referencia >= ? AND categoria_carteira IN ?", limite, []string{"Salario", "Extra", ""}).Find(&c.rendas)
 	db.Model(&models.CreditCardInvoice{}).Where("nome_arquivo <> ''").Pluck("data_vencimento", &c.vencFaturas)
 	return c
 }
@@ -168,12 +164,16 @@ func (c *contexto) sugerir(t Transacao, conta string) models.StatementTransactio
 			}
 			return l
 		}
-	} else if inc := c.acharRenda(t); inc != nil {
+	} else if inc := c.acharRenda(t, d); inc != nil {
 		l.Acao = models.AcaoVincular
 		l.IncomeID = &inc.ID
 		l.CarteiraRenda = inc.CategoriaCarteira
 		l.Descricao = cortar(inc.Descricao, 255)
-		l.Motivo = "renda prevista de mesmo valor"
+		if inc.Recebido {
+			l.Motivo = fmt.Sprintf("já lançada como recebida em %02d/%s", inc.DiaRecebimento, inc.MesReferencia[5:7])
+		} else {
+			l.Motivo = "renda prevista de mesmo valor"
+		}
 		return l
 	}
 
@@ -269,16 +269,71 @@ func (c *contexto) acharDespesa(t Transacao, d Descricao) *models.Expense {
 	return melhor
 }
 
-func (c *contexto) acharRenda(t Transacao) *models.Income {
+// acharRenda procura uma renda da conta corrente (Salário/Extra) no mesmo mês e valor.
+// Prefere rendas ainda não recebidas; rendas já marcadas como recebidas só vinculam
+// dentro de 1 dia de distância (mesma regra de acharDespesa) para evitar duplicidade.
+func (c *contexto) acharRenda(t Transacao, d Descricao) *models.Income {
+	var melhor *models.Income
+	melhorPontos := -1 << 30
 	for i := range c.rendas {
 		r := &c.rendas[i]
-		if c.rendaUsada[r.ID] || r.Recebido || r.ValorCentavos != t.ValorCentavos || r.MesReferencia != t.Data[:7] {
+		if c.rendaUsada[r.ID] || r.ValorCentavos != t.ValorCentavos || r.MesReferencia != t.Data[:7] {
 			continue
 		}
-		c.rendaUsada[r.ID] = true
-		return r
+		if r.CategoriaCarteira != "" && r.CategoriaCarteira != "Salario" && r.CategoriaCarteira != "Extra" {
+			continue
+		}
+		dataRenda := dataNoMes(r.MesReferencia, r.DiaRecebimento)
+		dist := diasEntre(dataRenda, t.Data)
+		if r.Recebido && dist > 1 {
+			continue
+		}
+		pontos := -dist
+		if !r.Recebido {
+			pontos += 20
+		}
+		if pareceMesmoNome(r.Descricao, d.Contraparte+" "+t.Descricao) {
+			pontos += 15
+		}
+		if pontos > melhorPontos {
+			melhor, melhorPontos = r, pontos
+		}
 	}
-	return nil
+	if melhor != nil {
+		c.rendaUsada[melhor.ID] = true
+	}
+	return melhor
+}
+
+// dataNoMes monta YYYY-MM-DD ajustando dias maiores que o fim do mês (ex.: 31 em fevereiro).
+func dataNoMes(mes string, dia int) string {
+	if dia < 1 {
+		dia = 1
+	}
+	base, err := time.Parse("2006-01", mes)
+	if err != nil {
+		return fmt.Sprintf("%s-%02d", mes, dia)
+	}
+	ultimo := time.Date(base.Year(), base.Month()+1, 0, 0, 0, 0, 0, time.UTC).Day()
+	if dia > ultimo {
+		dia = ultimo
+	}
+	return fmt.Sprintf("%s-%02d", mes, dia)
+}
+
+// somarTotaisEfetivos soma apenas entradas e saídas que não estão marcadas como ignoradas.
+func somarTotaisEfetivos(ls []models.StatementTransaction) (entradas, saidas int64) {
+	for _, l := range ls {
+		if l.Acao == models.AcaoIgnorar {
+			continue
+		}
+		if l.ValorCentavos > 0 {
+			entradas += l.ValorCentavos
+		} else {
+			saidas += -l.ValorCentavos
+		}
+	}
+	return entradas, saidas
 }
 
 // marcarIdaEVolta ignora pares "mandei e me devolveram" (mesma pessoa, mesmo valor, até 3 dias).
@@ -491,6 +546,15 @@ func AtualizarLinha(db *gorm.DB, linhaID uint, a AlteracaoLinha) (*models.Statem
 	l.Motivo = "ajustado por você"
 	if err := db.Save(&l).Error; err != nil {
 		return nil, err
+	}
+
+	var linhasImp []models.StatementTransaction
+	if err := db.Where("import_id = ?", l.ImportID).Find(&linhasImp).Error; err == nil {
+		ent, sai := somarTotaisEfetivos(linhasImp)
+		db.Model(&models.StatementImport{}).Where("id = ?", l.ImportID).Updates(map[string]any{
+			"total_entradas": ent,
+			"total_saidas":   sai,
+		})
 	}
 
 	if a.Lembrar && l.Acao != models.AcaoVincular {

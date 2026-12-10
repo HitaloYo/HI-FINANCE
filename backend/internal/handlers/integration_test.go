@@ -149,6 +149,37 @@ func TestIntegracao_CartaoFaturaSincronizaDespesa(t *testing.T) {
 	if len(despesas) != 1 || !despesas[0].Quitada || despesas[0].ValorTotalCentavos != 89000 {
 		t.Fatalf("despesa sincronizada inesperada: %+v", despesas)
 	}
+
+	// Caminho reverso: editar valor e alternar quitacao na despesa deve atualizar a fatura do cartao
+	status, _ = requisicaoJSON(t, app, http.MethodPut, fmt.Sprintf("/api/finance/expenses/%d", despesas[0].ID), map[string]any{
+		"descricao":             despesas[0].Descricao,
+		"categoria":             despesas[0].Categoria,
+		"quantidade":            1,
+		"valorUnitarioCentavos": 95000,
+		"metodoCarteira":        "Livre",
+		"dataVencimento":        despesas[0].DataVencimento,
+		"mesReferencia":         "2026-12",
+		"quitada":               false,
+	})
+	if status != http.StatusOK {
+		t.Fatalf("esperava 200 ao atualizar despesa da fatura, obteve %d", status)
+	}
+	status, _ = requisicaoJSON(t, app, http.MethodPatch, fmt.Sprintf("/api/finance/expenses/%d/toggle-paid", despesas[0].ID), nil)
+	if status != http.StatusOK {
+		t.Fatalf("esperava 200 ao quitar despesa da fatura, obteve %d", status)
+	}
+
+	status, body = requisicaoJSON(t, app, http.MethodGet, "/api/finance/cards?month=2026-12", nil)
+	if status != http.StatusOK {
+		t.Fatalf("esperava 200 ao listar cartoes, obteve %d", status)
+	}
+	var cartoes []models.CreditCard
+	if err := json.Unmarshal(body, &cartoes); err != nil {
+		t.Fatal(err)
+	}
+	if len(cartoes) != 1 || len(cartoes[0].Invoices) != 1 || cartoes[0].Invoices[0].ValorCentavos != 95000 || !cartoes[0].Invoices[0].Paga {
+		t.Fatalf("fatura nao sincronizou com a edicao/quitacao da despesa: %+v", cartoes)
+	}
 }
 
 func TestIntegracao_PartidasDobradasERateioDevedores(t *testing.T) {

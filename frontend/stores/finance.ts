@@ -1,132 +1,28 @@
 import { defineStore } from 'pinia'
+import type {
+  CreditCard,
+  CreditCardInvoice,
+  Expense,
+  ExpenseCategory,
+  FinanceConfig,
+  FuturePurchase,
+  GoalDeposit,
+  Income,
+  SplitPurchasePayload,
+  SummaryData
+} from '~/types/finance'
 
-export interface Income {
-  id: number
-  descricao: string
-  valorCentavos: number
-  tipo: 'Fixa' | 'Avulsa' | string
-  categoriaCarteira: 'Salario' | 'VA' | 'VR' | 'VT' | 'Extra' | string
-  diaRecebimento: number
-  mesReferencia: string
-  recebido: boolean
-  origemId?: number | null
-}
-
-export interface Expense {
-  id: number
-  descricao: string
-  categoria: string
-  quantidade: number
-  valorUnitarioCentavos: number
-  valorTotalCentavos: number
-  metodoCarteira: 'Livre' | 'VA' | 'VR' | 'VT' | string
-  dataVencimento: string
-  mesReferencia: string
-  quitada: boolean
-  recorrenteMensal: boolean
-  origemId?: number | null
-  installmentGroupId?: string
-  currentInstallment?: number
-  totalInstallments?: number
-}
-
-export interface FuturePurchase {
-  id: number
-  itemDesejado: string
-  custoTotalEstimadoCentavos: number
-  valorJaReservadoCentavos: number
-  prazoDesejado?: string
-  prioridade: 'Alta' | 'Media' | 'Baixa' | string
-  faltante?: number
-  mesesRestantes?: number
-  semPrazo?: boolean
-  poupancaMensalNecessaria?: number
-  deficitCentavos?: number
-  parcelaRecuperacaoCentavos?: number
-  cabeNoBolso?: boolean
-  percentualReservado?: number
-  deposits?: GoalDeposit[]
-}
-
-export interface GoalDeposit {
-  id: number
-  futurePurchaseId: number
-  mesReferencia: string
-  metaSugeridaCentavos: number
-  valorAportadoCentavos: number
-  expenseId?: number
-  createdAt?: string
-  updatedAt?: string
-}
-
-export interface CreditCard {
-  id: number
-  nome: string
-  bandeira?: string
-  ultimosDigitos?: string
-  limiteCentavos: number
-  diaFechamento: number
-  diaVencimento: number
-  corHex?: string
-  invoices?: CreditCardInvoice[]
-}
-
-export interface CreditCardInvoice {
-  id: number
-  cardId: number
-  mesReferencia: string
-  valorCentavos: number
-  dataFechamento: string
-  dataVencimento: string
-  paga: boolean
-  observacao?: string
-  expenseId?: number
-  nomeArquivo?: string
-  qtdItens?: number
-}
-
-export interface FinanceConfig {
-  id?: number
-  ativaVA: boolean
-  ativaVR: boolean
-  ativaVT: boolean
-}
-
-export interface ExpenseCategory {
-  id: number
-  nome: string
-  corHex: string
-}
-
-export interface SummaryData {
-  mesReferencia: string
-  saldoLivre: number
-  saldoVA: number
-  saldoVR: number
-  saldoVT: number
-  saldoProjetadoLivre: number
-  sobraMensalLivre: number
-  totalDespesasMes?: number
-  totalDespesasLivre?: number
-  gastosPorCategoria: { categoria: string; corHex?: string; total: number; percentual: number; carteiras?: Record<string, number> }[]
-  rendas: { id: number; descricao: string; categoriaCarteira: string; tipo: string; diaRecebimento: number; previsto: number; recebido: number; percentual: number; recebidoBool: boolean }[]
-  transacoes: { id: number; tipo: 'renda' | 'despesa'; descricao: string; valorCentavos: number; carteira: string; data: string; statusConcluido: boolean }[]
-  contasPendentes: Expense[]
-  despesas?: Expense[]
-  comprasFuturas: FuturePurchase[]
-  totalReservado: number
-  config?: FinanceConfig
-  categorias?: ExpenseCategory[]
-}
-
-export interface SplitPurchasePayload {
-  descricao: string
-  dataTransacao: string
-  origemTipo: 'CARTEIRA' | 'CARTAO'
-  carteiraNome: string
-  creditCardId?: number | null
-  totalInstallments: number
-  itens: { descricao: string; quantidade: number; valorTotalCentavos: number; categoria: string; splits: { nome: string; valorCentavos: number }[] }[]
+export type {
+  CreditCard,
+  CreditCardInvoice,
+  Expense,
+  ExpenseCategory,
+  FinanceConfig,
+  FuturePurchase,
+  GoalDeposit,
+  Income,
+  SplitPurchasePayload,
+  SummaryData
 }
 
 // A API devolve null em listas vazias (slices nil do Go); normaliza para [].

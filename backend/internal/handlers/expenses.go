@@ -96,6 +96,11 @@ func (h *FinanceHandler) UpdateExpense(c *fiber.Ctx) error {
 	if err := h.db.Save(&existing).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Erro ao atualizar despesa"})
 	}
+	_ = h.db.Model(&models.CreditCardInvoice{}).Where("expense_id = ?", existing.ID).Updates(map[string]any{
+		"valor_centavos":  existing.ValorTotalCentavos,
+		"data_vencimento": existing.DataVencimento,
+		"paga":            existing.Quitada,
+	})
 
 	return c.JSON(existing)
 }

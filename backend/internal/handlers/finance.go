@@ -90,6 +90,7 @@ func (h *FinanceHandler) ToggleExpensePaid(c *fiber.Ctx) error {
 	if err := h.db.Save(&expense).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Erro ao atualizar status de quitação"})
 	}
+	_ = h.db.Model(&models.CreditCardInvoice{}).Where("expense_id = ?", expense.ID).Update("paga", expense.Quitada)
 
 	return c.JSON(expense)
 }

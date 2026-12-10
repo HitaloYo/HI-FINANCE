@@ -33,7 +33,8 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 		return nil, err
 	}
 
-	// 1. Cálculo de Saldos
+	// 1. Cálculo de Saldos (com saldo trazido do mês anterior na carteira Livre)
+	saldoAnteriorLivre := calcularSaldoAnteriorLivre(db, month)
 	var saldoLivreReal, saldoVAReal, saldoVRReal, saldoVTReal int64
 	var saldoLivrePrevisto, saldoVAPrevisto, saldoVRPrevisto, saldoVTPrevisto int64
 	var totalDespesasLivre, totalRendasLivre int64
@@ -285,11 +286,13 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 
 	return &SummaryResponse{
 		MesReferencia:       month,
-		SaldoLivre:          saldoLivreReal,
+		SaldoAnteriorLivre:  saldoAnteriorLivre,
+		ResultadoMesLivre:   saldoLivreReal,
+		SaldoLivre:          saldoAnteriorLivre + saldoLivreReal,
 		SaldoVA:             saldoVAReal,
 		SaldoVR:             saldoVRReal,
 		SaldoVT:             saldoVTReal,
-		SaldoProjetadoLivre: saldoLivrePrevisto,
+		SaldoProjetadoLivre: saldoAnteriorLivre + saldoLivrePrevisto,
 		SobraMensalLivre:    sobraMensalLivre,
 		TotalDespesasMes:    totalDespesasMes,
 		TotalDespesasLivre:  totalDespesasLivre,
@@ -323,4 +326,44 @@ func calcularMesesRestantes(mesAtual, prazo string) (int, bool) {
 		return 1, false
 	}
 	return totalMeses, false
+}
+
+// calcularSaldoAnteriorLivre devolve o saldo que veio para a conta corrente no início do mês.
+// Quando o mês imediatamente anterior tem extrato bancário aplicado com saldo final informado,
+// usa essa âncora real do banco (evitando propagar transferências ignoradas de RDB/caixinhas).
+// Caso o usuário ainda não use extratos com saldo final, soma o fluxo realizado dos meses anteriores.
+func calcularSaldoAnteriorLivre(db *gorm.DB, month string) int64 {
+	t, err := time.Parse("2006-01", month)
+	if err != nil {
+		return 0
+	}
+	prevMonth := t.AddDate(0, -1, 0).Format("2006-01")
+
+	var impsPrev []models.StatementImport
+	db.Where("mes_referencia = ? AND status = ? AND saldo_final_centavos IS NOT NULL", prevMonth, "aplicado").
+		Order("periodo_fim desc, id desc").
+		Limit(1).
+		Find(&impsPrev)
+	if len(impsPrev) > 0 && impsPrev[0].SaldoFinalCentavos != nil {
+		return *impsPrev[0].SaldoFinalCentavos
+	}
+
+	var qtdAncorasAntes int64
+	db.Model(&models.StatementImport{}).
+		Where("mes_referencia < ? AND status = ? AND saldo_final_centavos IS NOT NULL", month, "aplicado").
+		Count(&qtdAncorasAntes)
+	if qtdAncorasAntes > 0 {
+		return 0
+	}
+
+	var recAntes, pagAntes int64
+	db.Model(&models.Income{}).
+		Where("mes_referencia < ? AND recebido = ? AND categoria_carteira IN ?", month, true, []string{"Salario", "Extra", ""}).
+		Select("COALESCE(SUM(valor_centavos), 0)").
+		Scan(&recAntes)
+	db.Model(&models.Expense{}).
+		Where("mes_referencia < ? AND quitada = ? AND metodo_carteira = ?", month, true, "Livre").
+		Select("COALESCE(SUM(valor_total_centavos), 0)").
+		Scan(&pagAntes)
+	return recAntes - pagAntes
 }

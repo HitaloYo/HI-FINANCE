@@ -46,6 +46,8 @@ type CompraFuturaViabilidade struct {
 
 type SummaryResponse struct {
 	MesReferencia       string                    `json:"mesReferencia"`
+	SaldoAnteriorLivre  int64                     `json:"saldoAnteriorLivre"`
+	ResultadoMesLivre   int64                     `json:"resultadoMesLivre"`
 	SaldoLivre          int64                     `json:"saldoLivre"`
 	SaldoVA             int64                     `json:"saldoVA"`
 	SaldoVR             int64                     `json:"saldoVR"`
