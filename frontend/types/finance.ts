@@ -88,12 +88,67 @@ export interface FinanceConfig {
   ativaVA: boolean
   ativaVR: boolean
   ativaVT: boolean
+  metaPoupancaPercentual?: number
+  saldoMinimoCaixaCentavos?: number
 }
 
 export interface ExpenseCategory {
   id: number
   nome: string
   corHex: string
+}
+
+export interface CategoriaTamanhoComum {
+  categoria: string
+  corHex?: string
+  totalCentavos: number
+  percentualRenda: number
+  mediaAnteriorCentavos: number
+  variacaoVsMediaPct: number
+}
+
+export interface SugestaoSaude {
+  id: string
+  prioridade: 'alta' | 'media' | 'positiva' | string
+  titulo: string
+  descricao: string
+  fonte: string
+  acaoLabel?: string
+  acaoRota?: string
+}
+
+export interface SaudeFinanceira {
+  status: 'saudavel' | 'atencao' | 'risco' | string
+  resumo: string
+  recebimentosLivreCentavos: number
+  desembolsosLivreCentavos: number
+  fluxoCaixaLiquidoCentavos: number
+  saldoMinimoCaixaCentavos: number
+  saldoMinimoAutomatico: boolean
+  excedenteCaixaCentavos: number
+  metaPoupancaPercentual: number
+  metaAporteMesCentavos: number
+  aportadoMesCentavos: number
+  taxaPagueSePrimeiroPct: number
+  livreParaGastarCentavos: number
+  tetoDiarioSeguroCentavos: number
+  tetoSemanalSeguroCentavos: number
+  diasNoMes: number
+  diasDecorridos: number
+  diasRestantes: number
+  percentualMesDecorrido: number
+  comprometimentoRendaPct: number
+  margemLiquidaPct: number
+  liquidezCorrente: number
+  baseLiquidez: 'pendentes' | 'ciclo' | string
+  pesoPassivosFixosPct: number
+  passivosFixosCentavos: number
+  mediaDespesas3Meses: number
+  desvioGastoVsMediaPct: number
+  mesesSobrevivencia: number
+  diasSobrevivencia: number
+  composicaoRenda: CategoriaTamanhoComum[]
+  sugestoes: SugestaoSaude[]
 }
 
 export interface SummaryData {
@@ -117,6 +172,7 @@ export interface SummaryData {
   totalReservado: number
   config?: FinanceConfig
   categorias?: ExpenseCategory[]
+  saude?: SaudeFinanceira | null
 }
 
 export interface SplitPurchasePayload {

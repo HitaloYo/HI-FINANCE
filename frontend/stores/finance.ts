@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import type {
+  CategoriaTamanhoComum,
   CreditCard,
   CreditCardInvoice,
   Expense,
@@ -8,11 +9,14 @@ import type {
   FuturePurchase,
   GoalDeposit,
   Income,
+  SaudeFinanceira,
   SplitPurchasePayload,
+  SugestaoSaude,
   SummaryData
 } from '~/types/finance'
 
 export type {
+  CategoriaTamanhoComum,
   CreditCard,
   CreditCardInvoice,
   Expense,
@@ -21,7 +25,9 @@ export type {
   FuturePurchase,
   GoalDeposit,
   Income,
+  SaudeFinanceira,
   SplitPurchasePayload,
+  SugestaoSaude,
   SummaryData
 }
 

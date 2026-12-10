@@ -44,6 +44,59 @@ type CompraFuturaViabilidade struct {
 	PercentualReservado        float64 `json:"percentualReservado"`
 }
 
+type CategoriaTamanhoComum struct {
+	Categoria            string  `json:"categoria"`
+	CorHex               string  `json:"corHex,omitempty"`
+	TotalCentavos        int64   `json:"totalCentavos"`
+	PercentualRenda      float64 `json:"percentualRenda"`
+	MediaAnteriorCentavo int64   `json:"mediaAnteriorCentavos"`
+	VariacaoVsMediaPct   float64 `json:"variacaoVsMediaPct"`
+}
+
+type SugestaoSaude struct {
+	ID         string `json:"id"`
+	Prioridade string `json:"prioridade"` // alta | media | positiva
+	Titulo     string `json:"titulo"`
+	Descricao  string `json:"descricao"`
+	Fonte      string `json:"fonte"`
+	AcaoLabel  string `json:"acaoLabel,omitempty"`
+	AcaoRota   string `json:"acaoRota,omitempty"`
+}
+
+type SaudeFinanceira struct {
+	Status                    string                  `json:"status"` // saudavel | atencao | risco
+	Resumo                    string                  `json:"resumo"`
+	RecebimentosLivreCentavos int64                   `json:"recebimentosLivreCentavos"`
+	DesembolsosLivreCentavos  int64                   `json:"desembolsosLivreCentavos"`
+	FluxoCaixaLiquidoCentavos int64                   `json:"fluxoCaixaLiquidoCentavos"`
+	SaldoMinimoCaixaCentavos  int64                   `json:"saldoMinimoCaixaCentavos"`
+	SaldoMinimoAutomatico     bool                    `json:"saldoMinimoAutomatico"`
+	ExcedenteCaixaCentavos    int64                   `json:"excedenteCaixaCentavos"`
+	MetaPoupancaPercentual    int                     `json:"metaPoupancaPercentual"`
+	MetaAporteMesCentavos     int64                   `json:"metaAporteMesCentavos"`
+	AportadoMesCentavos       int64                   `json:"aportadoMesCentavos"`
+	TaxaPagueSePrimeiroPct    float64                 `json:"taxaPagueSePrimeiroPct"`
+	LivreParaGastarCentavos   int64                   `json:"livreParaGastarCentavos"`
+	TetoDiarioSeguroCentavos  int64                   `json:"tetoDiarioSeguroCentavos"`
+	TetoSemanalSeguroCentavos int64                   `json:"tetoSemanalSeguroCentavos"`
+	DiasNoMes                 int                     `json:"diasNoMes"`
+	DiasDecorridos            int                     `json:"diasDecorridos"`
+	DiasRestantes             int                     `json:"diasRestantes"`
+	PercentualMesDecorrido    float64                 `json:"percentualMesDecorrido"`
+	ComprometimentoRendaPct   float64                 `json:"comprometimentoRendaPct"`
+	MargemLiquidaPct          float64                 `json:"margemLiquidaPct"`
+	LiquidezCorrente          float64                 `json:"liquidezCorrente"`
+	BaseLiquidez              string                  `json:"baseLiquidez"` // pendentes | ciclo
+	PesoPassivosFixosPct      float64                 `json:"pesoPassivosFixosPct"`
+	PassivosFixosCentavos     int64                   `json:"passivosFixosCentavos"`
+	MediaDespesas3Meses       int64                   `json:"mediaDespesas3Meses"`
+	DesvioGastoVsMediaPct     float64                 `json:"desvioGastoVsMediaPct"`
+	MesesSobrevivencia        float64                 `json:"mesesSobrevivencia"`
+	DiasSobrevivencia         int                     `json:"diasSobrevivencia"`
+	ComposicaoRenda           []CategoriaTamanhoComum `json:"composicaoRenda"`
+	Sugestoes                 []SugestaoSaude         `json:"sugestoes"`
+}
+
 type SummaryResponse struct {
 	MesReferencia       string                    `json:"mesReferencia"`
 	SaldoAnteriorLivre  int64                     `json:"saldoAnteriorLivre"`
@@ -65,4 +118,5 @@ type SummaryResponse struct {
 	TotalReservado      int64                     `json:"totalReservado"`
 	Config              *models.FinanceConfig     `json:"config,omitempty"`
 	Categorias          []models.ExpenseCategory  `json:"categorias,omitempty"`
+	Saude               *SaudeFinanceira          `json:"saude,omitempty"`
 }

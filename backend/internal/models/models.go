@@ -177,14 +177,16 @@ type CreditCardInvoiceItem struct {
 	Categoria     string `gorm:"size:100" json:"categoria"`
 }
 
-// FinanceConfig armazena as preferências de módulos e carteiras ativas.
+// FinanceConfig armazena as preferências de módulos, carteiras ativas e metas de saúde financeira.
 type FinanceConfig struct {
-	ID        uint      `gorm:"primaryKey" json:"id"`
-	AtivaVA   bool      `gorm:"default:true" json:"ativaVA"`
-	AtivaVR   bool      `gorm:"default:true" json:"ativaVR"`
-	AtivaVT   bool      `gorm:"default:true" json:"ativaVT"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	ID                       uint      `gorm:"primaryKey" json:"id"`
+	AtivaVA                  bool      `gorm:"default:true" json:"ativaVA"`
+	AtivaVR                  bool      `gorm:"default:true" json:"ativaVR"`
+	AtivaVT                  bool      `gorm:"default:true" json:"ativaVT"`
+	MetaPoupancaPercentual   int       `gorm:"default:20;not null" json:"metaPoupancaPercentual"`
+	SaldoMinimoCaixaCentavos int64     `gorm:"default:0;not null" json:"saldoMinimoCaixaCentavos"`
+	CreatedAt                time.Time `json:"createdAt"`
+	UpdatedAt                time.Time `json:"updatedAt"`
 }
 
 // ExpenseCategory representa uma categoria de despesa personalizável com cor no gráfico.

@@ -68,7 +68,9 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 	var allCategories []models.ExpenseCategory
 	db.Order("nome asc").Find(&allCategories)
 	var finConfig models.FinanceConfig
-	db.First(&finConfig)
+	if err := db.First(&finConfig).Error; err != nil {
+		finConfig = models.FinanceConfig{AtivaVA: true, AtivaVR: true, AtivaVT: true, MetaPoupancaPercentual: 20}
+	}
 	catColorMap := map[string]string{
 		"ContaMes": "#030d4f", "CompraItem": "#ffc52c", "AssinaturaFixa": "#820ad1",
 	}
@@ -284,6 +286,22 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 		})
 	}
 
+	saude := calcularSaudeFinanceira(db, contextoSaude{
+		Month:               month,
+		SaldoAnteriorLivre:  saldoAnteriorLivre,
+		SaldoLivre:          saldoAnteriorLivre + saldoLivreReal,
+		SaldoProjetadoLivre: saldoAnteriorLivre + saldoLivrePrevisto,
+		SaldoVA:             saldoVAReal,
+		SaldoVT:             saldoVTReal,
+		TotalRendasLivre:    totalRendasLivre,
+		TotalDespesasLivre:  totalDespesasLivre,
+		TotalReservado:      totalReservado,
+		Incomes:             incomes,
+		Expenses:            expenses,
+		GastosPorCategoria:  listaGastos,
+		Config:              finConfig,
+	}, time.Now())
+
 	return &SummaryResponse{
 		MesReferencia:       month,
 		SaldoAnteriorLivre:  saldoAnteriorLivre,
@@ -305,6 +323,7 @@ func GetSummary(db *gorm.DB, month string) (*SummaryResponse, error) {
 		TotalReservado:      totalReservado,
 		Config:              &finConfig,
 		Categorias:          allCategories,
+		Saude:               saude,
 	}, nil
 }
 

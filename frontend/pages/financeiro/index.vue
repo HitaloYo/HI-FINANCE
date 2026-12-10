@@ -29,6 +29,9 @@
       </div>
     </div>
 
+    <!-- Saúde financeira (resumo acionável) -->
+    <FinSaudeResumoFaixa :saude="s.saude" />
+
     <!-- Vales -->
     <div v-if="vales.length" class="flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
       <span v-for="v in vales" :key="v.nome">{{ v.nome }}: <strong class="text-slate-900"><FinUiValor :centavos="v.saldo" /></strong></span>

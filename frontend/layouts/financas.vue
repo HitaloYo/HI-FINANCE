@@ -76,7 +76,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { LayoutGrid, List, CalendarClock, FileUp, CreditCard, Target, Settings, Eye, EyeOff, Plus } from 'lucide-vue-next'
+import { Activity, LayoutGrid, List, CalendarClock, FileUp, CreditCard, Target, Settings, Eye, EyeOff, Plus } from 'lucide-vue-next'
 import { useFinanceStore } from '~/stores/finance'
 import { useFinUI } from '~/composables/useFinUI'
 import { diasAte } from '~/utils/datas'
@@ -89,6 +89,7 @@ const router = useRouter()
 
 const navegacao = [
   { nome: 'Resumo', to: '/financeiro', icone: LayoutGrid },
+  { nome: 'Saúde', to: '/financeiro/saude', icone: Activity },
   { nome: 'Lançamentos', to: '/financeiro/lancamentos', icone: List },
   { nome: 'Contas a pagar', to: '/financeiro/contas', icone: CalendarClock },
   { nome: 'Importar', to: '/financeiro/extratos', icone: FileUp },

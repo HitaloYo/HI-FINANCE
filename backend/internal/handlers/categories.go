@@ -13,32 +13,56 @@ import (
 func (h *FinanceHandler) GetConfig(c *fiber.Ctx) error {
 	var cfg models.FinanceConfig
 	if err := h.db.First(&cfg).Error; err != nil {
-		cfg = models.FinanceConfig{AtivaVA: true, AtivaVR: true, AtivaVT: true}
+		cfg = models.FinanceConfig{AtivaVA: true, AtivaVR: true, AtivaVT: true, MetaPoupancaPercentual: 20}
 		_ = h.db.Create(&cfg)
 	}
 	return c.JSON(cfg)
 }
 
-// UpdateConfig atualiza a ativação de carteiras (VA, VR, VT).
+// UpdateConfig atualiza preferências de carteiras e parâmetros de saúde financeira.
 func (h *FinanceHandler) UpdateConfig(c *fiber.Ctx) error {
 	var cfg models.FinanceConfig
 	if err := h.db.First(&cfg).Error; err != nil {
-		cfg = models.FinanceConfig{AtivaVA: true, AtivaVR: true, AtivaVT: true}
+		cfg = models.FinanceConfig{AtivaVA: true, AtivaVR: true, AtivaVT: true, MetaPoupancaPercentual: 20}
 		_ = h.db.Create(&cfg)
 	}
 
 	var input struct {
-		AtivaVA bool `json:"ativaVA"`
-		AtivaVR bool `json:"ativaVR"`
-		AtivaVT bool `json:"ativaVT"`
+		AtivaVA                  *bool  `json:"ativaVA"`
+		AtivaVR                  *bool  `json:"ativaVR"`
+		AtivaVT                  *bool  `json:"ativaVT"`
+		MetaPoupancaPercentual   *int   `json:"metaPoupancaPercentual"`
+		SaldoMinimoCaixaCentavos *int64 `json:"saldoMinimoCaixaCentavos"`
 	}
 	if err := c.BodyParser(&input); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "JSON inválido"})
 	}
 
-	cfg.AtivaVA = input.AtivaVA
-	cfg.AtivaVR = input.AtivaVR
-	cfg.AtivaVT = input.AtivaVT
+	if input.AtivaVA != nil {
+		cfg.AtivaVA = *input.AtivaVA
+	}
+	if input.AtivaVR != nil {
+		cfg.AtivaVR = *input.AtivaVR
+	}
+	if input.AtivaVT != nil {
+		cfg.AtivaVT = *input.AtivaVT
+	}
+	if input.MetaPoupancaPercentual != nil {
+		p := *input.MetaPoupancaPercentual
+		if p < 0 {
+			p = 0
+		} else if p > 80 {
+			p = 80
+		}
+		cfg.MetaPoupancaPercentual = p
+	}
+	if input.SaldoMinimoCaixaCentavos != nil {
+		v := *input.SaldoMinimoCaixaCentavos
+		if v < 0 {
+			v = 0
+		}
+		cfg.SaldoMinimoCaixaCentavos = v
+	}
 
 	if err := h.db.Save(&cfg).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Erro ao salvar configurações"})
